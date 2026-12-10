@@ -18,7 +18,7 @@ An AI workspace with **Simple**, **Thinker** and **Planner** modes. You choose t
 
 Shared features include per-question budgets, usage logs, model capability filtering, permission prompts, document reading, checked outputs, searchable chat history, memory controls and ZIP export/import.
 
-The design is the [HIVE specification](specs/) (`specs/00` to `specs/20`, with config, contracts and prompts). The Thinker button now runs the HIVE engine; what is built and what is still to come is listed in [specs/STATUS.md](specs/STATUS.md). The earlier [specification v3](Multi-Mode_AI_Assistant_Complete_Spec_v3.pdf) and its [v3 addendum](spec-audit/SPEC-ADDENDUM-v3.md) describe the Simple, Planner and memory features the app still uses.
+The design is the [HIVE v4.1 specification](specs/README.md) (`specs/00` to `specs/22`, with config, contracts and prompts) and the [skill library](skills/README.md). The Thinker button runs the HIVE engine; what is built, the evaluation results and what is still to come are in [specs/STATUS.md](specs/STATUS.md).
 
 ## Repository branches
 
