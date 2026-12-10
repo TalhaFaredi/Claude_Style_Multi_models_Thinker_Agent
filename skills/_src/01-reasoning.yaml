@@ -1,0 +1,248 @@
+category: reasoning
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker planner", tools: []}
+shared_checks:
+  - The final answer states its main assumption and how confident you are, in plain words.
+skills:
+  - name: deep-thinking
+    desc: Careful step-by-step reasoning for hard questions where a quick answer is likely wrong. Use for tricky logic, multi-step problems, questions with traps, or when the user asks to think carefully or deeply.
+    triggers: [think carefully, think deeply, tricky, step by step, hard question, reason through]
+    ask: "Think carefully: a bat and a ball cost 1.10 in total and the bat costs 1.00 more than the ball. What does the ball cost?"
+    effort: high
+    tier: T3
+    use: [The question has a likely trap or a tempting wrong answer, Several facts must be combined in the right order]
+    avoid: ["Simple facts or small talk, where long reasoning only adds cost"]
+    steps:
+      - Restate the question in one sentence and list exactly what is asked.
+      - Write the tempting quick answer, then test it against every condition.
+      - Break the problem into small steps and solve each one, writing intermediate results.
+      - When a step involves numbers, recompute them a second way (or with code_exec).
+      - Look for the single most likely mistake in your own work and check it.
+      - Give the answer with a one-line justification.
+    output: The answer first, then the shortest chain of steps that proves it.
+    checks: ["Every condition in the question is used or explicitly shown to be irrelevant.", "Numbers were recomputed independently."]
+    mistakes: ["Answering the familiar version of the question instead of this one.", "Stopping at the first answer that looks right."]
+    tools: [code_exec]
+
+  - name: problem-decomposition
+    desc: Splits a large or vague problem into small, independent sub-problems with clear inputs and outputs. Use when a request is big, has several parts, or when planning work for multiple agents.
+    triggers: [break down, decompose, sub-problems, where do I start, too big, split this]
+    ask: "Break down how to build a small online shop into parts I can do one by one."
+    steps:
+      - Write the goal and what "done" looks like in one or two lines.
+      - List the parts needed to reach the goal; merge parts that cannot be done separately.
+      - For each part write its input, its output and how to check it is done.
+      - Mark dependencies (which part needs another part's output) and find parts that can run in parallel.
+      - Order the parts so the riskiest or most uncertain part is tackled early.
+    output: A numbered list or table of parts with input, output, check and dependencies.
+    checks: ["Each part has a check that a stranger could verify.", "No part depends on a later part."]
+    mistakes: ["Parts that overlap so two people would do the same work.", "Parts with no clear finish line."]
+
+  - name: first-principles
+    desc: Rebuilds an answer from basic facts and definitions instead of copying conventional wisdom. Use when the user wants to understand why something is true, challenge an assumption, or design something new.
+    triggers: [first principles, from scratch, why is it like this, fundamentals, basic truths]
+    ask: "From first principles, why are batteries the expensive part of an electric car?"
+    steps:
+      - State the claim or design question.
+      - List the basic facts that cannot be reduced further (physics, costs, definitions, constraints).
+      - Separate those facts from assumptions people usually make; label each assumption.
+      - Rebuild the answer step by step from the basic facts only.
+      - Compare the rebuilt answer with the conventional one and explain any difference.
+    output: Basic facts, then the rebuilt reasoning, then the conclusion and what it changes.
+    checks: ["Every basic fact is checkable or sourced.", "Assumptions are labeled as assumptions."]
+    mistakes: ["Treating a common belief as a basic fact.", "Skipping the comparison with the usual view."]
+    tools: [web_search]
+
+  - name: assumption-audit
+    desc: Lists and tests the hidden assumptions behind a plan, argument or answer. Use before important decisions, when a plan feels risky, or when reviewing someone's reasoning.
+    triggers: [assumptions, what am I missing, risks in this plan, hidden assumption, sanity check]
+    ask: "What assumptions am I making in this plan to open a cafe near the university?"
+    steps:
+      - Write the plan or argument as 3 to 7 short claims.
+      - Under each claim, list what must be true for it to hold.
+      - Rate each assumption by how likely it is wrong and how bad it would be.
+      - For the top risks, name a cheap way to test them now.
+      - Suggest a change to the plan for any assumption that fails the test.
+    output: A table of assumptions with likelihood, impact and a test, then the top 3 actions.
+    checks: ["At least one assumption about people or demand is included, not only technical ones.", "Each top risk has a concrete test."]
+    mistakes: ["Listing generic risks instead of assumptions specific to this plan."]
+
+  - name: counterexample-search
+    desc: Tests a general claim by actively looking for a case where it fails. Use for math conjectures, rules of thumb, code invariants and absolute statements like always or never.
+    triggers: [always true, is it always, counterexample, prove or disprove, never fails, for every, is it true that, prime for every]
+    ask: "Is it true that n squared plus n plus 41 is prime for every natural number n?"
+    steps:
+      - Write the claim precisely, including the domain (which numbers, inputs or cases).
+      - Try the edge cases first (zero, one, negative, empty, very large, equal values).
+      - Search systematically with code_exec when the space can be enumerated.
+      - If a counterexample is found, verify it independently and report the smallest one.
+      - If none is found, say how far you searched and that this is evidence, not proof.
+    output: Either the smallest verified counterexample, or the search range with a clear "not proven" note.
+    checks: ["The counterexample satisfies all the claim's conditions.", "The search range is reported."]
+    mistakes: ["Calling a claim proven because a few cases worked."]
+    tools: [code_exec]
+
+  - name: fermi-estimation
+    desc: Makes a fast order-of-magnitude estimate from simple known quantities. Use for "how many", "how much" or market-size questions when exact data is not available.
+    triggers: [estimate, roughly how many, ballpark, order of magnitude, back of the envelope]
+    ask: "Roughly how many piano tuners work in Chicago?"
+    steps:
+      - Write the quantity to estimate with its unit.
+      - Break it into a product or sum of factors you can estimate.
+      - Give each factor a value with a short reason and a low-high range.
+      - Multiply the central values and the low and high values to get a range.
+      - Compare with one known reference number if available.
+    output: "A formula line, a table of factors with values and reasons, then the estimate and range (Input, Step, Output)."
+    checks: ["Units cancel correctly.", "The range is given, not only one number."]
+    mistakes: ["Hiding a guess inside a factor without saying it is a guess."]
+    tools: [calculator, web_search]
+
+  - name: bayesian-updating
+    desc: Updates a belief with new evidence using base rates and likelihoods. Use for medical test interpretation, diagnosis-style reasoning, A/B evidence, or any "how likely is it now" question.
+    triggers: [probability after, base rate, false positive, how likely now, update my belief, bayes]
+    ask: "A test is 95% accurate and the disease affects 1 in 1000 people. If I test positive, how likely is it that I have it?"
+    steps:
+      - Write the prior (base rate) and its source.
+      - Write the likelihoods (chance of the evidence if true, and if false).
+      - Apply Bayes with a frequency table of 1,000 or 10,000 people so it is easy to follow.
+      - Report the posterior and explain why it differs from the test accuracy.
+      - Say what extra evidence would change the answer most.
+    output: A small frequency table, the posterior probability, and a plain-language meaning.
+    checks: ["Posterior is between 0 and 1 and table rows add up.", "Base rate is stated."]
+    mistakes: ["Confusing test accuracy with the chance of having the condition."]
+    tools: [calculator]
+
+  - name: decision-matrix
+    desc: Compares options against weighted criteria to make a clear, explainable choice. Use when choosing between tools, jobs, products, vendors or designs.
+    triggers: [which should I choose, compare options, pros and cons, decision matrix, weighted criteria]
+    ask: "Help me choose between three laptops for programming using a scoring table."
+    steps:
+      - List the options and the 4 to 7 criteria that matter to the user.
+      - Agree or state weights for the criteria (they sum to 100%).
+      - Score each option 1 to 5 per criterion with a one-line reason.
+      - Compute weighted totals and show the ranking.
+      - Run a quick sensitivity check (would a different weight change the winner?).
+    output: A table of scores and weighted totals, the winner, and when another option would win.
+    checks: ["Weights sum to 100%.", "Totals are computed correctly."]
+    mistakes: ["Using criteria the user does not care about."]
+    tools: [calculator]
+
+  - name: root-cause-analysis
+    desc: Finds the underlying cause of a problem instead of treating symptoms, using 5 whys and cause trees. Use for incidents, repeated failures, quality problems and business issues.
+    triggers: [root cause, why does this keep happening, 5 whys, underlying cause, postmortem cause]
+    ask: "Our weekly report is late every month. Help me find the root cause."
+    steps:
+      - Describe the problem with facts (what, when, how often, impact).
+      - Ask why it happened and answer with evidence; repeat until a cause is actionable (usually 3 to 5 levels).
+      - Branch when there are several causes; draw them as a small tree.
+      - Check each candidate root cause against the facts (does it explain every occurrence?).
+      - Propose a fix for the root cause and a check that will show it worked.
+    output: The why-chain or cause tree, the confirmed root cause, the fix and the success check.
+    checks: ["Each why is supported by a fact, not a guess.", "The fix targets the root cause, not the symptom."]
+    mistakes: ["Stopping at \"human error\" instead of asking why the error was possible."]
+
+  - name: constraint-solving
+    desc: Solves scheduling, assignment and logic-grid problems by listing constraints and searching systematically. Use for timetables, seating plans, puzzles and resource allocation.
+    triggers: [schedule, constraints, assign, timetable, logic grid, who sits where, meetings in rooms, no person has two, seating plan, allocate rooms]
+    ask: "Schedule 5 meetings in 3 rooms over one day so no person has two meetings at once."
+    steps:
+      - List variables (what must be decided) and their possible values.
+      - Write every constraint as a precise rule; separate hard rules from preferences.
+      - Use code_exec with a small search or a solver (python-constraint or OR-Tools) when the space is large.
+      - Check the found solution against every rule.
+      - If no solution exists, report which rules conflict.
+    output: The solution as a table, plus a line confirming each rule holds (or the conflicting rules).
+    checks: ["Every hard rule is checked against the final solution."]
+    mistakes: ["Solving by hand and missing one constraint."]
+    tools: [code_exec]
+
+  - name: backward-chaining
+    desc: Works backwards from a goal to the steps and conditions needed to reach it. Use for planning to a deadline, proving a target statement, or reaching a target number.
+    triggers: [work backwards, reverse plan, from the goal, what needs to be true, deadline plan]
+    ask: "I need to run a 10 km race in 12 weeks. Work backwards to a weekly plan."
+    steps:
+      - State the goal precisely with its deadline or target.
+      - Ask what must be true just before the goal; write it as the previous milestone.
+      - Repeat until you reach the current situation.
+      - Reverse the chain into a forward plan with dates or steps.
+      - Check each link is realistic; add buffer where a link is uncertain.
+    output: The backward chain, then the forward plan as a numbered list or table.
+    checks: ["The first step of the forward plan starts from the user's real current situation."]
+    mistakes: ["Leaving no buffer for steps that often slip."]
+
+  - name: analogical-reasoning
+    desc: Solves or explains a new problem by mapping it to a well-understood similar case. Use for teaching, creative problem solving and estimating behavior of unfamiliar systems.
+    triggers: [like what, analogy, similar to, compare it to, think of it as]
+    ask: "Explain how a database index works using an analogy."
+    steps:
+      - Identify the core structure of the new problem (what relates to what).
+      - Pick a familiar case with the same structure.
+      - Map each element of the familiar case to the new problem explicitly.
+      - Note where the analogy breaks down.
+      - Use the mapping to answer, and check the answer directly in the new problem.
+    output: The analogy, the element mapping, its limits, and the answer.
+    checks: ["The limits of the analogy are stated."]
+    mistakes: ["Using an analogy that matches the surface but not the structure."]
+
+  - name: uncertainty-calibration
+    desc: Expresses how sure an answer is with honest probabilities and ranges. Use for forecasts, predictions, estimates and any answer where the evidence is incomplete.
+    triggers: [how sure, probability that, forecast, confidence, likely or not, prediction]
+    ask: "How likely is it that it will rain in Seoul next Saturday, and how sure can you be?"
+    steps:
+      - Identify what is known, what is unknown and what is unknowable.
+      - Find a reference class or base rate for similar situations.
+      - Adjust from the base rate for the specific evidence, one factor at a time.
+      - Give a probability or a range, and the main things that would change it.
+      - Avoid false precision; round to sensible levels.
+    output: The probability or range, its basis, and what would change it.
+    checks: ["A base rate or reference class is named.", "The stated precision matches the evidence."]
+    mistakes: ["Saying 0% or 100% for uncertain events."]
+    tools: [web_search]
+
+  - name: socratic-questioning
+    desc: Helps a person think through a problem by asking focused questions instead of giving the answer. Use for coaching, self-reflection, learning, and when the user asks to be guided.
+    triggers: [guide me, help me think, ask me questions, socratic, coach me]
+    ask: "Guide me with questions to figure out why my study plan is not working."
+    steps:
+      - Ask what the person wants to achieve and what they have tried.
+      - Ask one clarifying question at a time about facts, then about reasons.
+      - Reflect back what they said in one sentence to confirm understanding.
+      - Ask questions that test their assumptions and invite alternatives.
+      - End with a summary of their own conclusions and one next step.
+    output: Short turns with one question each; a final summary in the person's own terms.
+    checks: ["Only one question per turn.", "The person's own words are reflected back."]
+    mistakes: ["Asking several questions at once.", "Slipping into lecturing."]
+    roles: "proposer worker"
+    tier: T1
+
+  - name: steelmanning
+    desc: States the strongest version of an opposing view before evaluating it. Use for debates, critical reading, policy questions, negotiations and fair comparisons.
+    triggers: [strongest argument, steelman, other side, opposing view, fair to both sides]
+    ask: "Give me the strongest argument against a four-day work week, then evaluate it."
+    steps:
+      - State the position and its opposite clearly.
+      - Build the strongest case for each, using the best evidence its supporters would use.
+      - Mark which claims are factual (checkable) and which are values.
+      - Check the factual claims with sources.
+      - Summarize where the disagreement really lies.
+    output: Strongest case for each side, the checked facts, and the true point of disagreement.
+    checks: ["Both sides would recognize their position as fairly stated."]
+    mistakes: ["Building a weak version of the other side."]
+    tools: [web_search]
+
+  - name: logic-puzzles
+    desc: Solves logic puzzles, riddles and deduction problems with explicit case analysis. Use for knights-and-knaves, ordering puzzles, river crossings and brain teasers.
+    triggers: [puzzle, riddle, logic problem, who is lying, knights and knaves, brain teaser]
+    ask: "Three people, one always lies and one always tells the truth. Who is who given these statements?"
+    effort: high
+    tier: T3
+    steps:
+      - Translate every statement into a precise logical form.
+      - List all possible cases (or encode them and enumerate with code_exec).
+      - Eliminate cases that contradict any statement.
+      - Confirm exactly one case remains, or report all remaining cases.
+      - Explain the solution with the key elimination steps.
+    output: The solution, then the elimination steps that prove it.
+    checks: ["The final solution is checked against every statement."]
+    mistakes: ["Assuming a statement is true because it sounds natural."]
+    tools: [code_exec]

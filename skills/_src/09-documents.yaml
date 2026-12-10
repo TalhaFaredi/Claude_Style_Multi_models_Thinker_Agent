@@ -1,0 +1,245 @@
+category: documents
+license: Apache-2.0
+defaults: {effort: medium, tier: T5, roles: "worker proposer", tools: [code_exec, artifact_create, artifact_update, artifact_render_check]}
+shared_checks:
+  - "The file was built and opened in the sandbox (render check passed) before it was delivered."
+  - "Body text is 11 to 12 pt; content was cut instead of shrinking fonts to fit a page limit."
+skills:
+  - name: pdf-report
+    desc: Creates polished PDF reports from content and data (title page, headings, tables, charts, citations) with exact page counts. Use when the user asks for a report, brief or document as a PDF.
+    triggers: [pdf report, make a pdf, report as pdf, printable report, export to pdf]
+    ask: "Make a 2-page PDF report comparing solar and wind power for a small business."
+    tools: [code_exec, artifact_create, artifact_render_check, chart_render, web_search]
+    steps:
+      - Confirm audience, length (pages) and must-have sections; gather facts with sources first.
+      - Write the content in Markdown with a title, headings, short paragraphs and tables.
+      - Make charts as images (chart_render) with titles, labels and units.
+      - Build the PDF with HTML and CSS through WeasyPrint (or Typst for math-heavy reports) using the report theme.
+      - Render check; if over the page limit, shorten text (keep numbers, warnings and sources) and rebuild.
+    output: A PDF artifact plus a 3-line summary of what is inside.
+    checks: ["Page count equals the request.", "Every number has a source or calculation."]
+    mistakes: ["Shrinking fonts to fit.", "Charts without units."]
+
+  - name: docx-document
+    desc: Creates and edits Word documents (.docx) with real styles, headings, tables, images, headers and footers, and page numbers. Use when the user wants a Word file or will edit the document in Word or Google Docs.
+    triggers: [word document, docx, .docx, word file, editable document]
+    ask: "Create a Word document with our meeting policy, with headings and a table of roles."
+    steps:
+      - Plan the outline and styles (Title, Heading 1 to 3, Normal, Table Grid).
+      - Generate with python-docx using built-in styles so the document stays editable.
+      - Insert tables with header rows and images with captions.
+      - Add header, footer and page numbers; set margins and fonts.
+      - Convert to PDF with LibreOffice to check layout and page count.
+    output: A DOCX artifact with a PDF preview.
+    checks: ["Headings use real heading styles (navigation pane works)."]
+    mistakes: ["Fake headings made of bold text."]
+
+  - name: pptx-presentation
+    desc: Creates PowerPoint decks (.pptx) with a clear story, consistent layouts, charts, speaker notes and no overflowing text. Use when the user asks for slides, a deck or a presentation file.
+    triggers: [presentation, slides, slide deck, pptx, powerpoint, pitch deck file]
+    ask: "Make a 10-slide deck about our quarterly results with charts and speaker notes."
+    tools: [code_exec, artifact_create, artifact_render_check, chart_render]
+    steps:
+      - Write the storyline first (one message per slide, 8 to 12 slides for 10 minutes).
+      - Choose a layout per slide (title, two-column, chart, image, quote, closing).
+      - Keep at most 6 bullets per slide and 12 words per bullet; move details to speaker notes.
+      - Build with python-pptx from the template; insert charts as native charts or images.
+      - Render to PDF and images; fix any overflow, overlap or empty placeholder.
+    output: A PPTX artifact with slide previews and speaker notes.
+    checks: ["No text overflows its box in the rendered preview.", "Slide count matches the request."]
+    mistakes: ["Paragraphs of text on slides.", "Inconsistent fonts across slides."]
+
+  - name: xlsx-spreadsheet
+    desc: Builds Excel workbooks (.xlsx) with clean tables, working formulas, formatting, charts and multiple sheets. Use when the user wants a spreadsheet file, tracker, calculator or financial table.
+    triggers: [excel, xlsx, spreadsheet file, workbook, tracker sheet]
+    ask: "Build an Excel budget tracker with monthly totals and a chart."
+    steps:
+      - Design sheets (inputs, calculations, outputs) and column headers.
+      - Use real formulas (SUM, SUMIFS, XLOOKUP) instead of pasted values where the user will edit inputs.
+      - Format numbers, dates and currency; freeze header rows; add data validation for inputs.
+      - Add charts linked to the data ranges.
+      - Recalculate in LibreOffice and scan for errors (#REF!, #DIV/0!, #NAME?).
+    output: An XLSX artifact plus a short guide of the sheets.
+    checks: ["No formula errors after recalculation.", "Inputs are clearly separated from formulas."]
+    mistakes: ["Hard-coded totals that do not update."]
+
+  - name: markdown-docs
+    desc: Writes well-structured Markdown documents (guides, notes, wikis, READMEs) that render cleanly. Use for documentation, notes and knowledge-base pages.
+    triggers: [markdown, md file, wiki page, documentation page, notes]
+    ask: "Write a Markdown guide for setting up our development environment."
+    effort: low
+    tier: T2
+    tools: [artifact_create]
+    steps:
+      - Outline with one H1 and logical H2 and H3 sections.
+      - Use lists for steps, tables for comparisons and fenced code blocks with languages.
+      - Add a short table of contents for long documents.
+      - Check links and code examples.
+    output: A Markdown artifact.
+    checks: ["Exactly one H1.", "Code blocks have language tags."]
+    mistakes: ["Skipping heading levels."]
+
+  - name: latex-paper
+    desc: Writes and compiles LaTeX documents (papers, theses, math-heavy notes) with correct structure, figures, tables, equations and bibliography. Use for academic papers and venue templates.
+    triggers: [latex, overleaf, bibtex, academic paper, conference template]
+    ask: "Write the LaTeX for a 4-page workshop paper with two figures and references."
+    effort: high
+    tools: [code_exec, artifact_create, artifact_render_check, file_write]
+    steps:
+      - Use the venue's template if known; otherwise a clean article class.
+      - Structure sections; write equations with proper environments.
+      - Add figures and tables with captions and labels; reference them in text.
+      - Manage references with BibTeX (only real, verified entries).
+      - Compile in the sandbox (latexmk) and fix all errors and overfull boxes.
+    output: The .tex source (and .bib) plus the compiled PDF.
+    checks: ["Compiles without errors.", "All references resolve."]
+    mistakes: ["Fake citations.", "Figures referenced before they are defined without labels."]
+
+  - name: typst-document
+    desc: Creates fast, beautiful documents with Typst for reports, CVs and math-heavy notes. Use when a polished PDF is needed and LaTeX would be slow or overkill.
+    triggers: [typst, typeset, nice pdf, math notes pdf]
+    ask: "Typeset my lecture notes with equations into a clean PDF."
+    tools: [code_exec, artifact_create, artifact_render_check]
+    steps:
+      - Set page, fonts and heading styles once at the top.
+      - Write content with Typst markup and math.
+      - Add tables, figures and numbered equations.
+      - Compile in the sandbox; check pages and layout.
+    output: Typst source and PDF.
+    checks: ["Compiles without warnings."]
+    mistakes: ["Mixing LaTeX syntax into Typst."]
+
+  - name: resume-cv
+    desc: Writes and improves resumes and CVs that are clear, achievement-focused and tailored to a job. Use for job applications, career changes and CV reviews.
+    triggers: [resume, CV, curriculum vitae, job application, tailor my resume]
+    ask: "Tailor my resume for a data analyst role using this job description."
+    tools: [artifact_create, code_exec, artifact_render_check]
+    steps:
+      - Read the target job and extract the key skills and keywords.
+      - Rewrite bullets as achievements (action, result, number) relevant to the job.
+      - Order sections for the reader (summary, experience, skills, education).
+      - Keep to 1 page (early career) or 2 pages (experienced); consistent dates and formatting.
+      - Produce DOCX and PDF; check readability for applicant tracking systems (no text in images).
+    output: Tailored resume as DOCX and PDF, plus a list of changes.
+    checks: ["No invented experience or numbers.", "Fits the page limit."]
+    mistakes: ["Listing duties instead of achievements."]
+
+  - name: cover-letter
+    desc: Writes tailored cover letters that connect the applicant's real experience to the job in under one page. Use for job and program applications.
+    triggers: [cover letter, motivation letter, application letter]
+    ask: "Write a cover letter for this marketing job using my resume."
+    effort: low
+    tools: [artifact_create]
+    steps:
+      - Identify 2 to 3 job needs and matching real achievements.
+      - Open with a specific hook (why this company and role).
+      - Prove fit with concrete examples and numbers.
+      - Close with a clear, polite next step.
+      - Keep under 350 words and match the requested tone.
+    output: The letter as text or a DOCX artifact.
+    checks: ["Company name and role are correct.", "Under one page."]
+    mistakes: ["Generic letters that could fit any company."]
+
+  - name: invoice-template
+    desc: Creates invoices and quotes with correct totals, taxes, numbering and payment terms as PDF or spreadsheet. Use for freelancers and small businesses billing clients.
+    triggers: [invoice, quote, billing document, estimate document, receipt template]
+    ask: "Create an invoice for 12 hours of design work at 60 dollars per hour plus 10% tax."
+    effort: low
+    tools: [code_exec, artifact_create, artifact_render_check]
+    avoid: ["Creating fake receipts or invoices meant to deceive (decline)."]
+    steps:
+      - Collect seller, buyer, invoice number, dates, items, rates, tax and terms.
+      - Compute line totals, subtotal, tax and total with exact decimal math.
+      - Lay out clearly with the total and due date prominent.
+      - Produce PDF (and XLSX if requested).
+    output: Invoice artifact and the computed totals.
+    checks: ["Totals recomputed exactly.", "Invoice number and dates present."]
+    mistakes: ["Applying tax before discounts when the rules say otherwise."]
+
+  - name: one-pager
+    desc: Condenses a product, project, proposal or research idea into one clear page with key points and a call to action. Use for briefs, sales sheets and executive summaries.
+    triggers: [one pager, one-page summary, brief, fact sheet, executive summary page]
+    ask: "Make a one-pager about our new app for potential investors."
+    tools: [artifact_create, code_exec, artifact_render_check]
+    steps:
+      - Define the audience and the single action you want from them.
+      - Write a headline, a 2-sentence summary and 3 to 5 key points with evidence.
+      - Add one visual (chart or diagram) if it helps.
+      - Lay out on one page with clear hierarchy; end with the call to action.
+    output: A one-page PDF or DOCX artifact.
+    checks: ["Fits on exactly one page."]
+    mistakes: ["Trying to include everything."]
+
+  - name: whitepaper
+    desc: Writes in-depth whitepapers that explain a problem, solution and evidence with citations for informed readers. Use for technical marketing, policy papers and industry reports.
+    triggers: [whitepaper, white paper, industry report, technical report]
+    ask: "Write a 6-page whitepaper on reducing AI inference costs for enterprises."
+    effort: high
+    tools: [web_search, web_fetch, code_exec, artifact_create, artifact_render_check, chart_render]
+    steps:
+      - Define audience and thesis; research with credible sources.
+      - Outline (executive summary, problem, approaches, evidence, recommendations).
+      - Write with data, charts and citations; avoid unsupported claims.
+      - Build as PDF with a professional layout.
+    output: Whitepaper PDF with references.
+    checks: ["Executive summary stands alone.", "All claims cited."]
+    mistakes: ["Sales language instead of evidence."]
+
+  - name: user-manual
+    desc: Writes user manuals and how-to guides with task-based steps, screenshots placeholders, troubleshooting and FAQs. Use for product documentation and internal tools.
+    triggers: [user manual, how-to guide, instructions for users, help documentation]
+    ask: "Write a user manual for our booking app's admin panel."
+    tools: [artifact_create, code_exec]
+    steps:
+      - List user tasks in order of importance.
+      - Write each task as numbered steps with expected results.
+      - Add warnings before risky steps and troubleshooting after.
+      - Add a glossary and FAQ.
+    output: Manual as Markdown, DOCX or PDF.
+    checks: ["Every step starts with a verb and says what the user sees next."]
+    mistakes: ["Describing the interface instead of tasks."]
+
+  - name: form-design
+    desc: Designs forms (paper or digital) with clear questions, logical order, validation and accessibility. Use for applications, surveys, intake forms and fillable PDFs.
+    triggers: [form, fillable form, intake form, application form, questionnaire design]
+    ask: "Design a patient intake form for a small clinic."
+    tools: [artifact_create, code_exec]
+    steps:
+      - List the information needed and why; remove anything not needed.
+      - Group questions logically; use the right input type for each.
+      - Write clear labels and help text; mark required fields.
+      - Add validation rules and privacy notes.
+      - Produce the form (HTML, DOCX or fillable PDF).
+    output: The form artifact and a field table (label, type, required, validation).
+    checks: ["Every field has a reason to exist.", "Labels are accessible."]
+    mistakes: ["Asking for sensitive data without explaining why."]
+
+  - name: business-letter
+    desc: Writes formal business letters (offers, notices, references, complaints) with correct structure and tone. Use for official correspondence that will be printed or sent as a document.
+    triggers: [formal letter, business letter, official letter, reference letter, notice letter]
+    ask: "Write a formal letter to our landlord about repeated heating failures."
+    effort: low
+    tools: [artifact_create]
+    steps:
+      - Identify sender, recipient, purpose and desired outcome.
+      - Use standard format (addresses, date, subject, salutation, body, closing).
+      - State facts with dates, the request, and a deadline if relevant.
+      - Keep tone firm and polite; one page.
+    output: Letter text or DOCX artifact.
+    checks: ["Dates and names correct.", "Request is explicit."]
+    mistakes: ["Emotional language that weakens the request."]
+
+  - name: report-formatting
+    desc: Applies consistent professional formatting to an existing document (styles, numbering, captions, table of contents, references). Use when the user has content and wants it to look professional.
+    triggers: [format this document, make it look professional, table of contents, fix formatting]
+    ask: "Format this report with consistent headings, a table of contents and numbered figures."
+    tools: [code_exec, artifact_create, artifact_update, artifact_render_check, convert_file]
+    steps:
+      - Inspect the document structure and current formatting problems.
+      - Apply consistent styles for headings, body, captions and tables.
+      - Number figures and tables; add a table of contents.
+      - Keep content unchanged unless asked; list any fixes made.
+      - Render and compare page count before and after.
+    output: Formatted document in the same format as the input.
+    checks: ["Content unchanged except listed fixes."]
+    mistakes: ["Changing wording while formatting."]

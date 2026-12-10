@@ -1,0 +1,231 @@
+category: finance-legal
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker", tools: [code_exec]}
+shared_checks:
+  - "The answer says plainly that it is general information, not personal financial, tax or legal advice, and suggests a professional for decisions."
+  - "All arithmetic was done in code with exact decimals."
+skills:
+  - name: financial-statement-analysis
+    desc: Analyzes income statements, balance sheets and cash flows with ratios, trends and plain-language conclusions. Use when the user shares company financials or asks about a company's financial health.
+    triggers: [financial statements, income statement, balance sheet, cash flow, annual report, 10-K]
+    ask: "Analyze this company's last three years of financial statements."
+    tools: [code_exec, file_search, doc_ask, chart_render]
+    steps:
+      - Extract key lines for each year with page references.
+      - Compute growth, margins, liquidity, leverage and cash conversion ratios.
+      - Identify trends and unusual items; read the notes for explanations.
+      - Compare with industry norms if available (with sources).
+      - Summarize strengths, concerns and questions to investigate.
+    output: Ratio table, trend charts, plain-language summary with citations.
+    checks: ["Numbers tie back to the statements (totals add up)."]
+    mistakes: ["Ignoring one-time items when judging profitability."]
+
+  - name: budget-planning
+    desc: Builds budgets for households, teams or projects with categories, forecasts, variance tracking and savings ideas. Use for planning spending and tracking against plan.
+    triggers: [budget, monthly budget, spending plan, team budget, project budget]
+    ask: "Help me make a monthly budget on a 3,000 dollar income."
+    tools: [code_exec, artifact_create]
+    steps:
+      - List income and fixed, variable and irregular expenses.
+      - Choose a method (zero-based, 50/30/20) that fits the user.
+      - Build the budget table with totals and savings.
+      - Add a variance tracker for actual vs planned.
+      - Suggest specific savings with estimated amounts.
+    output: Budget table (or spreadsheet) and a short guide.
+    checks: ["Income minus expenses equals planned savings."]
+    mistakes: ["Forgetting irregular yearly costs."]
+
+  - name: unit-economics
+    desc: Calculates unit economics (CAC, LTV, contribution margin, payback, churn effects) for businesses. Use for startups, pricing and growth decisions.
+    triggers: [unit economics, LTV, CAC, payback period, contribution margin, churn]
+    ask: "Our CAC is 120 dollars, ARPU 15 dollars a month, churn 4% monthly, margin 80%. Are our unit economics healthy?"
+    steps:
+      - Define each metric and collect inputs with their sources.
+      - Compute contribution margin, LTV (margin times ARPU divided by churn) and payback.
+      - Show Input, Step, Output for each formula.
+      - Compute sensitivity (what if churn or CAC changes by 20%).
+      - Interpret against common benchmarks with caveats.
+    output: Metrics table with formulas, sensitivity and interpretation.
+    checks: ["Units (monthly vs yearly) are consistent."]
+    mistakes: ["Using revenue instead of margin in LTV."]
+
+  - name: investing-basics-explainer
+    desc: Explains investing concepts (stocks, bonds, funds, diversification, risk, fees, compounding) neutrally and simply, without recommending specific trades. Use for financial education questions.
+    triggers: [how does investing work, index fund, diversification, compound interest, stocks vs bonds]
+    ask: "Explain index funds and why people say fees matter."
+    effort: low
+    tools: [code_exec]
+    steps:
+      - Explain the concept in plain words with an everyday example.
+      - Show a simple calculation (for example compounding with and without fees).
+      - Describe risks and trade-offs neutrally.
+      - Avoid recommending specific securities or timing; suggest a licensed advisor for personal decisions.
+    output: Explanation with a worked example and risk notes.
+    checks: ["No specific buy or sell recommendation."]
+    mistakes: ["Presenting past returns as guaranteed."]
+
+  - name: loan-amortization
+    desc: Computes loan payments, amortization schedules, total interest and the effect of extra payments. Use for mortgages, car loans, student loans and personal loans.
+    triggers: [loan payment, mortgage, amortization, interest rate, monthly payment, extra payments]
+    ask: "What is the monthly payment on a 250,000 dollar mortgage at 6% for 30 years?"
+    tools: [code_exec, artifact_create]
+    steps:
+      - Collect principal, annual rate, term and payment frequency.
+      - Compute the payment with the annuity formula (Input, Step, Output).
+      - Generate the amortization schedule in code; compute total interest.
+      - Show the effect of extra payments if asked.
+    output: Payment, total interest, schedule summary (and spreadsheet on request).
+    checks: ["Schedule ends with zero balance."]
+    mistakes: ["Using the annual rate as a monthly rate."]
+
+  - name: tax-concepts-explainer
+    desc: Explains tax concepts (brackets, deductions, credits, VAT, capital gains) with examples for a stated country and year, not personal tax advice. Use for understanding how taxes work.
+    triggers: [tax bracket, how is tax calculated, deduction, VAT, capital gains tax]
+    ask: "How do marginal tax brackets work? Show an example."
+    tools: [code_exec, web_search]
+    steps:
+      - Confirm the country and tax year; look up current official rates with sources.
+      - Explain the concept in plain words.
+      - Work an example calculation step by step.
+      - Note common exceptions and suggest a tax professional for personal situations.
+    output: Explanation, worked example with official source, caveats.
+    checks: ["Rates come from an official source for the right year."]
+    mistakes: ["Applying the top rate to all income."]
+
+  - name: financial-model-xlsx
+    desc: Builds financial models in Excel (revenue drivers, costs, cash flow, scenarios) with transparent formulas. Use for startup models, project finance and forecasts.
+    triggers: [financial model, excel model, projections spreadsheet, three statement model, forecast model]
+    ask: "Build a 3-year financial model for a subscription app in Excel."
+    effort: high
+    tier: T5
+    tools: [code_exec, artifact_create, artifact_render_check]
+    steps:
+      - Separate inputs (assumptions) from calculations and outputs on different sheets.
+      - Model revenue from drivers (users, conversion, price) and costs (fixed, variable).
+      - Build cash flow and key metrics; add scenarios (base, low, high).
+      - Use formulas, not pasted values; color inputs differently.
+      - Recalculate and check for errors and balance.
+    output: XLSX model with an assumptions sheet and a summary sheet.
+    checks: ["Changing an input updates all outputs.", "No formula errors."]
+    mistakes: ["Hard-coded numbers inside formulas."]
+
+  - name: valuation-dcf
+    desc: Performs discounted cash flow and comparable valuations with explicit assumptions and sensitivity tables, for education and analysis (not investment advice). Use for valuation questions and finance coursework.
+    triggers: [DCF, valuation, discounted cash flow, enterprise value, WACC]
+    ask: "Do a simple DCF valuation for a company with these cash flow forecasts."
+    effort: high
+    tier: T3
+    tools: [code_exec, artifact_create]
+    steps:
+      - List forecast cash flows, discount rate (WACC) and terminal value method.
+      - Compute present values step by step.
+      - Build a sensitivity table for discount rate and growth.
+      - Cross-check with comparables if data exists.
+      - State key assumptions and limitations.
+    output: Valuation summary, calculation table, sensitivity grid.
+    checks: ["Terminal growth is below the discount rate."]
+    mistakes: ["Terminal value dominating without being questioned."]
+
+  - name: kpi-financial-ratios
+    desc: Computes and explains business KPIs and financial ratios (margins, ROE, current ratio, inventory turns, DSO). Use for business reviews and coursework.
+    triggers: [financial ratios, KPI, profit margin, ROE, current ratio, DSO]
+    ask: "Calculate gross margin, net margin and current ratio from these numbers."
+    effort: low
+    steps:
+      - Confirm inputs and periods.
+      - Compute each ratio with Input, Step, Output.
+      - Explain what each ratio means for this business.
+      - Flag unusual values.
+    output: Ratio table with meanings.
+    checks: ["Average balances used where formulas require them."]
+    mistakes: ["Mixing quarterly and annual figures."]
+
+  - name: invoice-reconciliation
+    desc: Reconciles invoices, payments and bank statements to find mismatches, duplicates and missing payments. Use for bookkeeping and accounts receivable or payable checks.
+    triggers: [reconcile, reconciliation, match payments, missing payment, bank statement check]
+    ask: "Match these invoices to these bank transactions and list what is unpaid."
+    tools: [code_exec, file_read, artifact_create]
+    steps:
+      - Load both lists; normalize dates, amounts and references.
+      - Match exactly by reference and amount, then fuzzy by amount and date window.
+      - List unmatched items, partial payments and duplicates.
+      - Produce a reconciliation report with totals that tie out.
+    output: Reconciliation table and summary of issues.
+    checks: ["Matched plus unmatched totals equal the source totals."]
+    mistakes: ["Matching on amount alone when many amounts repeat."]
+
+  - name: expense-categorization
+    desc: Categorizes transactions into expense categories with consistent rules and summaries. Use for personal finance, bookkeeping and spending analysis.
+    triggers: [categorize expenses, transaction categories, spending breakdown, bank transactions]
+    ask: "Categorize my last 3 months of transactions and show spending by category."
+    effort: low
+    tools: [code_exec, file_read, chart_render]
+    steps:
+      - Load transactions and clean merchant names.
+      - Apply rules (merchant keywords) and flag uncertain ones for review.
+      - Summarize by category and month; chart it.
+      - List the uncertain items for the user to confirm.
+    output: Categorized file, summary table and chart.
+    checks: ["Category totals equal the overall total."]
+    mistakes: ["Counting transfers between own accounts as spending."]
+
+  - name: contract-review-checklist
+    desc: Reviews a contract against a checklist (parties, term, payment, liability, termination, IP, confidentiality, renewal) and highlights risky clauses in plain words. Not legal advice. Use when the user uploads an agreement to understand it.
+    triggers: [review contract, contract clauses, agreement terms, NDA review, what does this contract mean]
+    ask: "Review this service agreement and tell me which clauses are risky for me."
+    effort: high
+    tier: T3
+    tools: [file_search, doc_ask]
+    steps:
+      - Identify the contract type, parties and the user's side.
+      - Walk the checklist and quote the relevant clause for each item with page references.
+      - Explain each clause in plain words and rate risk for the user.
+      - List questions to ask or changes to request.
+      - Recommend a lawyer for binding decisions.
+    output: Checklist table with quotes, plain meaning, risk, and suggested questions.
+    checks: ["Each finding quotes the clause and page."]
+    mistakes: ["Summarizing without quoting the actual wording."]
+
+  - name: privacy-policy-drafting
+    desc: Drafts plain-language privacy policies and data notices based on the actual data practices described by the user, for lawyer review. Use for apps, websites and small businesses.
+    triggers: [privacy policy, data policy, cookie notice, privacy notice]
+    ask: "Draft a privacy policy for my mobile app that collects email and usage analytics."
+    tools: [web_search, artifact_create]
+    steps:
+      - List what data is collected, why, legal basis, sharing, retention and user rights.
+      - Identify applicable laws by user location (GDPR, CCPA and similar) with sources.
+      - Draft in plain language with clear sections.
+      - Mark items needing legal confirmation.
+    output: Draft policy document with review notes.
+    checks: ["Every statement matches a practice the user described."]
+    mistakes: ["Copying a generic policy that claims practices the app does not have."]
+
+  - name: terms-summary
+    desc: Summarizes terms of service or long legal texts into what matters for the user (rights, fees, cancellation, data use, risks). Use when someone asks what they are agreeing to.
+    triggers: [terms of service, terms and conditions, what am I agreeing to, summarize terms]
+    ask: "Summarize the important parts of these terms of service."
+    effort: low
+    tools: [file_search, doc_ask, web_fetch]
+    steps:
+      - Find sections on fees, renewal, cancellation, liability, data and disputes.
+      - Summarize each in one or two plain sentences with section references.
+      - Highlight unusual or risky terms.
+    output: Short summary list with references and a risks section.
+    checks: ["Each point cites its section."]
+    mistakes: ["Missing automatic renewal clauses."]
+
+  - name: gdpr-compliance-checklist
+    desc: Runs a GDPR and data-protection readiness checklist for a product or process and lists gaps with fixes (not legal advice). Use for startups and teams handling personal data of EU residents.
+    triggers: [GDPR, data protection, compliance checklist, personal data, DPA]
+    ask: "Check our SaaS for GDPR readiness."
+    effort: high
+    tier: T3
+    tools: [web_search, artifact_create]
+    steps:
+      - Map personal data flows (what, where, who, why, how long).
+      - Check lawful basis, notices, consent, rights handling, processors and transfers, security, breach process and records.
+      - List gaps by priority with practical fixes.
+      - Recommend legal review for high-risk processing.
+    output: Checklist with status per item and a prioritized gap list.
+    checks: ["Data flow map covers all systems mentioned."]
+    mistakes: ["Assuming consent is always the right legal basis."]

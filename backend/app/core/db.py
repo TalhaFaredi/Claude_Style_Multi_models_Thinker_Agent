@@ -96,6 +96,20 @@ CREATE TABLE IF NOT EXISTS tool_calls(
  id INTEGER PRIMARY KEY AUTOINCREMENT,ts REAL NOT NULL,run_id TEXT,chat_id TEXT,scope_id TEXT,
  tool TEXT NOT NULL,ms INTEGER NOT NULL,ok INTEGER NOT NULL,error TEXT
 );
+-- HIVE learning tables (local-first versions of spec 13 arm_stats, engine_decisions, verifier_calibration)
+CREATE TABLE IF NOT EXISTS arm_stats(
+ arm TEXT NOT NULL, cluster TEXT NOT NULL, n REAL NOT NULL DEFAULT 0, s REAL NOT NULL DEFAULT 0,
+ cost_sum REAL NOT NULL DEFAULT 0, calls INTEGER NOT NULL DEFAULT 0, solved TEXT NOT NULL DEFAULT '[]', updated REAL NOT NULL,
+ PRIMARY KEY(arm, cluster)
+);
+CREATE TABLE IF NOT EXISTS engine_decisions(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, run_id TEXT, tier TEXT, domain TEXT, answer_type TEXT,
+ action TEXT NOT NULL, detail TEXT, p_before REAL, p_after REAL, predicted_gain REAL, predicted_cost REAL, actual_cost REAL
+);
+CREATE TABLE IF NOT EXISTS verifier_calibration(
+ verifier TEXT NOT NULL, domain TEXT NOT NULL, tp REAL NOT NULL DEFAULT 0, fn REAL NOT NULL DEFAULT 0,
+ fp REAL NOT NULL DEFAULT 0, tn REAL NOT NULL DEFAULT 0, updated REAL NOT NULL, PRIMARY KEY(verifier, domain)
+);
 """
 
 _lock = threading.RLock()
@@ -147,6 +161,8 @@ def _open(path) -> sqlite3.Connection:
         ("facts", "user_id", "INTEGER NOT NULL DEFAULT 0"),
         ("calls", "user_id", "INTEGER NOT NULL DEFAULT 0"),
         ("artifacts", "user_id", "INTEGER NOT NULL DEFAULT 0"),
+        ("arm_stats", "n_strong", "REAL NOT NULL DEFAULT 0"),     # benchmark and user labels only (specs/22 E3)
+        ("arm_stats", "s_strong", "REAL NOT NULL DEFAULT 0"),
     ):
         if name not in {r[1] for r in c.execute(f"PRAGMA table_info({table})")}:
             c.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")

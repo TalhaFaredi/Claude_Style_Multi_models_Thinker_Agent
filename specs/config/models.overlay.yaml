@@ -1,0 +1,39 @@
+# Hand-maintained facts merged on top of the live OpenRouter catalog (05 section 1).
+# Only fields the API does not provide belong here. Prices always come from the live catalog.
+version: 1
+families:
+  anthropic: {vendor: Anthropic}
+  openai: {vendor: OpenAI}
+  google: {vendor: Google}
+  deepseek: {vendor: DeepSeek}
+  moonshot: {vendor: Moonshot AI}
+  zhipu: {vendor: Z.ai}
+  qwen: {vendor: Alibaba}
+  minimax: {vendor: MiniMax}
+  xiaomi: {vendor: Xiaomi}
+  meta: {vendor: Meta}
+  mistral: {vendor: Mistral}
+  amazon: {vendor: Amazon}
+  tencent: {vendor: Tencent}
+  nvidia: {vendor: NVIDIA}
+  xai: {vendor: xAI}
+models:
+  deepseek/deepseek-v4.1-flash-1017: {family: deepseek, open_weights: true, tier_quality: 4, roles: [proposer, coder, judge, worker, summarizer]}
+  deepseek/deepseek-v4-pro-0813: {family: deepseek, open_weights: true, tier_quality: 4, roles: [proposer, planner, worker, task_judge]}
+  z-ai/glm-5.3: {family: zhipu, open_weights: true, tier_quality: 4, roles: [proposer, planner, worker, judge, task_judge]}
+  xiaomi/mimo-v2.6-pro: {family: xiaomi, open_weights: true, tier_quality: 4, roles: [proposer, synthesizer, worker]}
+  moonshotai/kimi-k3.1-pro: {family: moonshot, open_weights: true, tier_quality: 5, roles: [proposer, planner, referee, vision, worker]}
+  moonshotai/kimi-k3: {family: moonshot, open_weights: true, tier_quality: 4, roles: [proposer, worker, vision]}
+  amazon/ergo: {family: amazon, open_weights: true, tier_quality: 4, roles: [proposer, worker]}
+  qwen/qwen-4-35b-a3b: {family: qwen, open_weights: true, tier_quality: 3, roles: [triage, summarizer]}
+  anthropic/claude-haiku-5.5: {family: anthropic, open_weights: false, tier_quality: 3, roles: [judge, triage]}
+  openai/gpt-6-luna: {family: openai, open_weights: false, tier_quality: 3, roles: [judge]}
+  google/gemini-3.8-flash: {family: google, open_weights: false, tier_quality: 4, roles: [vision, worker]}
+  anthropic/claude-opus-5.5: {family: anthropic, open_weights: false, tier_quality: 5, roles: [referee], hive_max_only: true}
+  anthropic/claude-sonnet-5.5: {family: anthropic, open_weights: false, tier_quality: 5, roles: [referee], hive_max_only: true}
+  openai/gpt-6.1-sol: {family: openai, open_weights: false, tier_quality: 5, roles: [referee], hive_max_only: true}
+  google/gemini-4-argon: {family: google, open_weights: false, tier_quality: 5, roles: [referee], hive_max_only: true}
+quirks:
+  # Example entry format; filled automatically by the empty-answer guard and by hand.
+  # some/model-slug: {empty_answer_when_reasoning_hits_limit: true, min_effort: minimal}
+deprecated_slugs: {}

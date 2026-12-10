@@ -1,0 +1,119 @@
+# HIVE engine defaults (loaded by backend/app/core/config.py::load_hive_config).
+# Every number here is a starting point; the learning loop (P11) may override per cluster.
+version: 1
+
+value_usd:                 # V = value of a correct answer (04 M8)
+  fast: 0.01
+  auto_base: 0.05
+  auto_per_difficulty: 0.20   # auto V = auto_base + auto_per_difficulty * difficulty
+  think: 0.20
+  deep: 1.00
+  agent_task: 0.50
+
+tier_policy:               # 03 section 4.2
+  auto:
+    t1_max_difficulty: 0.30
+    t2_max_difficulty: 0.65
+    t3_max_difficulty: 0.85
+    t1_upgrade_if_exec: true  # T1 becomes T2 when verifiability = exec
+  fast: {max_tier: T2}
+  think: {min_tier: T2, max_tier: T3}
+  deep: {tier: T4}
+  agent: {tier: T5}
+
+tiers:
+  T1: {k_max: 1, first_wave: 1, max_cost_usd: 0.01, max_latency_s: 30}
+  T2: {k_max: 1, first_wave: 1, tau: 0.80, escalate_to: T3, max_cost_usd: 0.03, max_latency_s: 60}
+  T3: {k_max: 5, first_wave: 2, tau: 0.90, cross_exam: false, max_cost_usd: 0.15, max_latency_s: 180}
+  T4: {k_max: 7, first_wave: 3, tau: 0.95, cross_exam: true, max_rounds: 2, referee: true, max_cost_usd: 0.60, max_latency_s: 420}
+  T5: {max_parallel: 4, max_worker_turns: 25, fresh_start_every: 5, replan_approval_change: 0.30, max_cost_usd: 5.00, max_latency_s: 1800}
+
+team:
+  delta_quality: 0.05
+  require_vendor_diversity: true
+  cold_start_arms: 3
+  exploration_share: 0.05
+
+readout:
+  kappa_shrink: 0.7
+  pairwise_judge_margin: 0.15
+  # Votes are scored as sum(logit(model accuracy)) per answer group (weighted majority voting), so the
+  # "none is right" option sits at 0: one answer from a model with accuracy p then gets P = p.
+  # (The spec's -2.0 was written for a different vote scale; see backend/app/engine/readout.py.)
+  none_prior_log_odds: 0.0
+  cross_exam_min_cluster_p: 0.20
+  # Chance that two independent WRONG answers coincide, by answer type. Each extra agreeing member adds
+  # ln(1/q) to its group's score (halved for a member from a family already in the group: correlated errors, 04 M4).
+  collision: {number: 0.20, expression: 0.20, choice: 0.35, short_text: 0.30, structured: 0.30}
+  same_family_agreement_factor: 0.5
+
+verifiers:
+  trust_after_labeled: 50
+  default_tpr: 0.70
+  default_fpr: 0.30
+  exec_default_tpr: 0.95
+  exec_default_fpr: 0.05
+  by_id:
+    # An independent program written by a cheap model is right less often than real unit tests.
+    # Starting point until P11 calibration measures it.
+    exec_math: {tpr: 0.80, fpr: 0.08}
+    # A readable final answer says little (wrong answers parse too); an unreadable one says a lot.
+    format: {tpr: 0.98, fpr: 0.90}
+    crossexam_exec: {tpr: 0.80, fpr: 0.10}
+    referee: {tpr: 0.85, fpr: 0.15}
+
+reasoning:                 # 06 section 4
+  default_budget_tokens: {T1: 0, T2: 2000, T3: 6000, T4: 16000, T5: 4000}
+  answer_reserve: {short: 400, long_text: 1500, code: 4000, document: 8000}
+  empty_answer_retry_factor: 0.5
+  quirk_ttl_hours: 24
+
+bus:                       # 07
+  mode: evidence           # off | evidence | full
+  max_notes_per_delivery: 3
+  max_tokens_per_delivery: 160
+  max_tokens_per_agent_run: 600
+  min_score: 0.35
+  stop_grace_seconds: 10
+
+caches:                    # 06 section 6
+  semantic_threshold: 0.95
+  exact_ttl_days: 7
+  semantic_ttl_days: 7
+  triage_ttl_days: 7
+  web_search_ttl_s: 3600
+  web_fetch_ttl_s: 86400
+
+files:                     # 10
+  cag_max_tokens: 40000
+  cag_first_max_tokens: 200000
+  chunk_target_tokens: 500
+  chunk_max_tokens: 800
+  chunk_overlap: 0.15
+  retrieve_k: 8
+  rerank_top: 24
+  max_file_mb: 100
+
+limits:
+  tool_calls_per_run: {T1: 10, T2: 10, T3: 40, T4: 40, T5: 200}
+  messages_per_minute: 20
+  concurrent_runs_per_user: 3
+
+ladder:                    # specs/22-cascade-first.md: cheap model first, evidence to accept (overrides tiers for short answers)
+  enabled_for: [fast, auto, think, deep]
+  answer_types: [number, expression, choice, short_text]
+  r1_max_output_tokens: 9000        # p95 of correct dev answers x 1.2; refit per model and cluster in P11
+  accept:
+    trusted_single_min_bound: 0.95  # E3: lower 90% bound, benchmark and user labels only
+    cross_family: true              # E2
+  escalate_on: [empty, check_fail, disagree, no_evidence]
+  same_model_retries: 0
+  audit_check_share: 0.2            # extra checks on E3 answers, after the reply, to keep calibration honest
+
+skills:                    # specs/09: shortlist in layer L5, bodies loaded on demand
+  enabled: true
+  shortlist_k: 8
+  preload_min_score: 0.75
+  preload_margin: 0.10
+  max_active: 2
+  max_body_tokens: 4000

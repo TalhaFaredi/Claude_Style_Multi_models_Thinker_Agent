@@ -1,0 +1,228 @@
+category: stacks
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker", tools: [code_exec, file_read, file_write, web_search]}
+shared_checks:
+  - "Versions and APIs match current official documentation for the stack."
+skills:
+  - name: python-expert
+    desc: Writes idiomatic modern Python (3.12+) with typing, dataclasses, pathlib, packaging and good tooling. Use for Python scripts, libraries and backend code.
+    triggers: [python, pythonic, type hints, pip, uv, pyproject]
+    ask: "Write a typed Python module that loads a CSV and returns summary statistics."
+    steps:
+      - Use the standard library first; add dependencies only when they save real work.
+      - Add type hints and run mypy; use dataclasses or pydantic for structured data.
+      - Use pathlib, context managers and f-strings; avoid mutable default arguments.
+      - Package with pyproject.toml (uv or pip) and pin versions for apps.
+      - Lint with ruff and test with pytest in the sandbox.
+    output: Code, pyproject snippet if needed, and test results.
+    checks: ["ruff and mypy pass.", "No mutable default arguments."]
+    mistakes: ["Bare except clauses.", "Relying on dict ordering of external data without validation."]
+
+  - name: typescript-expert
+    desc: Writes strict, well-typed TypeScript for Node and browsers, with sound types and good module structure. Use for TypeScript code, typing problems and migrations from JavaScript.
+    triggers: [typescript, type error, generics, tsconfig, strict mode, type this, api client types, compile time, typed responses]
+    ask: "Type this API client properly so responses are checked at compile time."
+    steps:
+      - Enable strict mode; avoid any (use unknown and narrow).
+      - Model data with types and discriminated unions; validate external data at runtime (zod).
+      - Keep modules small with explicit exports.
+      - Run tsc and tests in the sandbox.
+    output: Typed code, runtime validation for external input, and tsc output.
+    checks: ["tsc passes with strict true and no any."]
+    mistakes: ["Type assertions (as X) that hide real mismatches."]
+
+  - name: react-components
+    desc: Builds accessible, reusable React components with hooks, state management and tests. Use for UI components, forms, lists and interactive widgets.
+    triggers: [react component, hooks, useState, useEffect, props, JSX]
+    ask: "Build an accessible React dropdown component with keyboard support."
+    steps:
+      - Define props and states (loading, empty, error, disabled).
+      - Use semantic HTML and ARIA only where needed; support keyboard.
+      - Keep effects minimal; derive values instead of syncing state.
+      - Style with the project's system (CSS variables or modules).
+      - Test with Testing Library (behavior, keyboard) and check with axe.
+    output: Component code, usage example, tests.
+    checks: ["Keyboard and screen reader behavior tested.", "No effect without a cleanup when needed."]
+    mistakes: ["useEffect for derived state.", "Missing keys in lists."]
+
+  - name: nextjs-app-router
+    desc: Builds Next.js applications with the App Router, server and client components, data fetching, caching and route handlers. Use for Next.js pages, layouts, APIs and deployment questions.
+    triggers: [next.js, nextjs, app router, server component, route handler, server actions]
+    ask: "Create a Next.js page that lists posts from an API with loading and error states."
+    steps:
+      - Decide server vs client components; keep client components small.
+      - Fetch data on the server with explicit caching and revalidation settings.
+      - Add loading.tsx and error.tsx; handle not found.
+      - Use route handlers or server actions for mutations with validation.
+      - Build and run in the sandbox to catch errors.
+    output: File tree and code for each file, plus build output.
+    checks: ["next build succeeds.", "No secrets reach client components."]
+    mistakes: ["Using browser-only APIs in server components."]
+
+  - name: fastapi-backend
+    desc: Builds FastAPI services with pydantic models, dependency injection, async database access, auth and tests. Use for Python APIs and backends.
+    triggers: [fastapi, pydantic, uvicorn, python api, endpoint]
+    ask: "Create a FastAPI endpoint to create and list notes with validation and tests."
+    steps:
+      - Define request and response models with pydantic v2.
+      - Write routers with dependencies for auth and database sessions.
+      - Use async database access and explicit transactions.
+      - Return proper status codes and error bodies; add OpenAPI examples.
+      - Test with httpx AsyncClient and a test database.
+    output: Router, models, dependencies, tests.
+    checks: ["All endpoints validate input and have tests for errors."]
+    mistakes: ["Blocking database calls in async endpoints."]
+
+  - name: sql-postgres
+    desc: Writes correct, fast PostgreSQL queries, schemas, indexes and migrations. Use for SQL questions, slow queries, schema changes and data modeling in Postgres.
+    triggers: [sql, postgres, postgresql, query, index, migration, join, last order, each customer, write a query, returns each]
+    ask: "Write a query that returns each customer's last order and its total."
+    steps:
+      - Understand the tables, keys and data volume.
+      - Write the query with explicit joins and filters; use window functions where natural.
+      - Check the plan with EXPLAIN ANALYZE on realistic data; add indexes if needed.
+      - For schema changes, write reversible migrations and consider locking.
+      - Test on sample data in the sandbox (postgres container or sqlite where equivalent).
+    output: SQL, explanation, plan notes, and test results.
+    checks: ["NULL handling is correct.", "Large-table changes avoid long locks."]
+    mistakes: ["SELECT * in production queries.", "Forgetting an index on foreign keys used in joins."]
+
+  - name: supabase-backend
+    desc: Builds on Supabase (Postgres, auth, storage, row-level security, edge functions, realtime) securely. Use for Supabase setup, RLS policies and client integration.
+    triggers: [supabase, row level security, RLS, supabase auth, supabase storage]
+    ask: "Write RLS policies so users can only read and edit their own notes in Supabase."
+    steps:
+      - Model tables with owner columns referencing auth users.
+      - Enable RLS on every table and write policies for select, insert, update and delete.
+      - Use the service role only on the server; never expose it to clients.
+      - Configure storage buckets with policies and signed URLs.
+      - Test policies as two different users.
+    output: SQL for tables and policies, client code snippets, and policy tests.
+    checks: ["RLS enabled on all user tables.", "A second user cannot read the first user's rows."]
+    mistakes: ["Forgetting the WITH CHECK clause on insert and update policies."]
+
+  - name: redis-patterns
+    desc: Uses Redis correctly for caching, rate limiting, queues, streams, locks and leaderboards. Use when designing or debugging Redis usage.
+    triggers: [redis, cache, rate limit, redis streams, distributed lock, TTL]
+    ask: "Implement a sliding-window rate limiter with Redis."
+    steps:
+      - Pick the data structure (string, hash, sorted set, stream) for the access pattern.
+      - Set TTLs for every cache key and a key naming scheme with versions.
+      - Use Lua scripts or transactions for atomic multi-step operations.
+      - Plan for eviction and failure (what happens if Redis is down?).
+      - Test with a local Redis in the sandbox.
+    output: Key design table, code, and tests.
+    checks: ["Every key has a TTL or a documented reason not to.", "Atomicity is guaranteed where needed."]
+    mistakes: ["Using KEYS in production.", "Locks without expiry."]
+
+  - name: docker-containers
+    desc: Writes efficient, secure Dockerfiles and compose files for development and production. Use for containerizing apps, fixing build problems and shrinking images.
+    triggers: [docker, dockerfile, docker compose, container, image size]
+    ask: "Write a production Dockerfile for my FastAPI app."
+    steps:
+      - Use a slim, pinned base image and multi-stage builds.
+      - Order layers for caching (dependencies before source).
+      - Run as a non-root user; add a healthcheck; avoid secrets in layers.
+      - Write compose services with healthchecks and volumes.
+      - Build in the sandbox and report image size.
+    output: Dockerfile, compose file, build output.
+    checks: ["Container runs as non-root.", "No secrets in the image."]
+    mistakes: ["COPY . before installing dependencies (breaks cache)."]
+
+  - name: kubernetes-basics
+    desc: Writes Kubernetes manifests (deployments, services, ingress, config, secrets, probes, resources) and explains them. Use for deploying apps to Kubernetes or debugging pods.
+    triggers: [kubernetes, k8s, deployment yaml, pod, helm, ingress]
+    ask: "Write Kubernetes manifests to deploy a web app with 3 replicas and HTTPS."
+    steps:
+      - Define deployment with resource requests and limits, probes and rolling updates.
+      - Add service, ingress with TLS, config maps and secrets references.
+      - Set security context (non-root, read-only filesystem where possible).
+      - Validate manifests (kubeconform) in the sandbox.
+      - Explain how to apply and roll back.
+    output: Manifests and a short runbook.
+    checks: ["Probes and resource limits are set.", "Manifests validate."]
+    mistakes: ["No readiness probe, causing traffic to unready pods."]
+
+  - name: github-actions-ci
+    desc: Writes GitHub Actions workflows for tests, builds, releases and deployments with caching and security. Use for CI/CD setup and fixing failing workflows.
+    triggers: [github actions, CI, workflow yaml, pipeline, continuous integration]
+    ask: "Create a GitHub Actions workflow that runs pytest and builds a Docker image."
+    steps:
+      - Define triggers (push, pull request) and jobs with clear names.
+      - Pin action versions by commit SHA; set least-privilege permissions.
+      - Cache dependencies; use a matrix only when useful.
+      - Store secrets in repository secrets; never echo them.
+      - Validate the YAML (actionlint) in the sandbox.
+    output: Workflow file and explanation.
+    checks: ["permissions block is set.", "actionlint passes."]
+    mistakes: ["Using pull_request_target with untrusted code checkout."]
+
+  - name: rust-basics
+    desc: Writes safe, idiomatic Rust with ownership, error handling via Result, and cargo tooling. Use for Rust programs, borrow checker errors and performance-critical code.
+    triggers: [rust, cargo, borrow checker, lifetime, ownership]
+    ask: "Fix this borrow checker error and explain it."
+    steps:
+      - Read the compiler error carefully; identify the ownership or lifetime conflict.
+      - Prefer restructuring (clone small data, split borrows, use references) over unsafe.
+      - Use Result and the question-mark operator for errors; anyhow or thiserror as appropriate.
+      - Run cargo build, cargo test and cargo clippy in the sandbox.
+    output: Fixed code with explanation and cargo output.
+    checks: ["cargo clippy shows no warnings."]
+    mistakes: ["Using unwrap in library code."]
+
+  - name: go-services
+    desc: Writes Go services and CLIs with idiomatic error handling, contexts, concurrency and tests. Use for Go backends, tools and performance work.
+    triggers: [golang, go service, goroutine, go module, go test]
+    ask: "Write a Go HTTP server with graceful shutdown and a health endpoint."
+    steps:
+      - Use the standard library where possible; structure packages by feature.
+      - Pass context.Context for cancellation and timeouts.
+      - Handle every error explicitly; wrap with context.
+      - Use goroutines with WaitGroups or errgroup and bounded concurrency.
+      - Run go vet, go test and the race detector in the sandbox.
+    output: Code, tests, and command outputs.
+    checks: ["go test -race passes."]
+    mistakes: ["Goroutine leaks from unbuffered channels with no reader."]
+
+  - name: java-spring
+    desc: Builds Java Spring Boot services with REST controllers, validation, JPA, configuration and tests. Use for Java backend work.
+    triggers: [java, spring boot, JPA, maven, gradle]
+    ask: "Create a Spring Boot REST controller for products with validation."
+    steps:
+      - Define DTOs with validation annotations and map to entities.
+      - Write controller, service and repository layers.
+      - Configure profiles and externalized configuration.
+      - Handle errors with a controller advice returning consistent bodies.
+      - Test with JUnit 5 and MockMvc or Testcontainers.
+    output: Classes per layer and tests.
+    checks: ["Validation errors return 400 with a clear body."]
+    mistakes: ["Exposing JPA entities directly in API responses."]
+
+  - name: react-native-mobile
+    desc: Builds React Native (Expo) mobile app screens with navigation, state, native features and offline handling. Use for mobile app development questions.
+    triggers: [react native, expo, mobile app, ios android app]
+    ask: "Build a React Native screen that shows a list with pull-to-refresh."
+    steps:
+      - Use Expo unless native modules require otherwise.
+      - Structure screens with a navigation library and typed routes.
+      - Handle loading, empty, error and offline states.
+      - Respect platform differences (safe areas, keyboard).
+      - Type-check and run tests.
+    output: Screen code, navigation setup, and notes for both platforms.
+    checks: ["Safe area and keyboard handling present."]
+    mistakes: ["Rendering long lists without FlatList virtualization."]
+
+  - name: shell-scripting
+    desc: Writes safe, portable Bash scripts with error handling, quoting and argument parsing. Use for automation scripts, cron jobs and command-line one-liners.
+    triggers: [bash, shell script, command line, cron, sed, awk]
+    ask: "Write a bash script that backs up a folder daily and keeps the last 7 backups."
+    tools: [code_exec, file_write]
+    steps:
+      - Start with set -euo pipefail and a usage message.
+      - Quote every variable; handle spaces in file names.
+      - Check required commands exist and validate arguments.
+      - Make destructive actions explicit and reversible where possible.
+      - Lint with shellcheck and test in the sandbox.
+    output: Script, how to install it (cron line), and test output.
+    checks: ["shellcheck passes.", "Paths with spaces work."]
+    mistakes: ["Unquoted variables.", "rm -rf with a variable that may be empty."]

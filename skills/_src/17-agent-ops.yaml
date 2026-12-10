@@ -1,0 +1,245 @@
+category: agent-ops
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "worker planner proposer", tools: [todo_write]}
+shared_checks:
+  - "The user can see what was done, what is left, and what it cost."
+skills:
+  - name: writing-plans
+    desc: Writes executable plans for multi-step work with milestones, tasks, inputs, outputs and done-tests before doing the work. Use for any task with several steps, deliverables or agents.
+    triggers: [make a plan, plan this, steps to, project steps, before you start, plan how, how you will build, steps you will take, plan before doing]
+    ask: "Plan how you will build a 10-slide deck from these three reports."
+    roles: "planner worker"
+    tools: [todo_write]
+    steps:
+      - Restate the goal and the success criteria that can be checked.
+      - Split into milestones (long steps) and the next 3 to 6 tasks (short steps).
+      - For each task write inputs, outputs, tools, skills and a done-test.
+      - Mark dependencies and tasks that can run in parallel.
+      - Show the plan in the to-do list and update it as work progresses.
+    output: Plan with milestones and tasks (TaskGraph JSON for the planner role, a to-do list otherwise).
+    checks: ["Every task has a done-test.", "No task depends on a later task."]
+    mistakes: ["Planning every detail of far-away steps that will change."]
+
+  - name: verification-before-completion
+    desc: Checks work against the request before declaring it done (requirements, facts, numbers, files open, tests pass). Use at the end of every task, especially before delivering files or code.
+    triggers: [double check, verify before finishing, make sure it works, final check]
+    ask: "Before you finish, verify the report meets every requirement I listed."
+    tools: [code_exec, artifact_render_check]
+    steps:
+      - Re-read the original request and list every explicit requirement.
+      - Check each requirement against the actual output, not memory.
+      - Re-run code and tests; open generated files; recompute key numbers.
+      - Fix failures; if something cannot be fixed, say so clearly.
+      - Report what was verified and how.
+    output: A short verification list (requirement, how checked, result).
+    checks: ["Every requirement was checked against the actual output."]
+    mistakes: ["Saying it works without running it."]
+
+  - name: skill-creator
+    desc: Creates new skills (SKILL.md) from a repeated procedure with a sharp description, steps, output contract and quality checks, then tests that they trigger. Use when a workflow should become reusable.
+    triggers: [create a skill, make this a skill, new skill, skill file, SKILL.md]
+    ask: "Turn our weekly report process into a skill."
+    roles: "worker"
+    tools: [file_write, code_exec]
+    steps:
+      - Collect the procedure from the user or the conversation, including edge cases.
+      - Write a name (lowercase-hyphen) and a description that says what it does and when to use it, with trigger words.
+      - Write use and do-not-use boundaries, numbered steps, output contract, checks and common mistakes.
+      - Validate format (name rules, description under 1,024 characters, body under 500 lines).
+      - Test triggering with 3 positive and 3 near-miss requests; revise the description if needed.
+    output: The skill folder (SKILL.md plus any references) and the trigger test results.
+    checks: ["Validator passes.", "Positive requests select the skill and near-misses do not."]
+    mistakes: ["Vague descriptions that trigger on everything."]
+
+  - name: output-format
+    desc: Chooses and applies the right output format for a request (chat answer, table, document, slides, spreadsheet, code file, chart). Use when deciding how to deliver a result.
+    triggers: [format the answer, what format, as a table, as a document, deliver as]
+    ask: "Give me this comparison in the best format to share with my team."
+    tier: T1
+    tools: []
+    steps:
+      - Decide whether the user will read once (chat answer) or keep, edit or share (artifact or file).
+      - Pick the format that fits the content (table for comparisons, slides for presenting, spreadsheet for numbers to edit).
+      - Honor any explicit format request.
+      - Keep chat answers short and put long content in an artifact.
+    output: The result in the chosen format with one line saying why if it was not requested.
+    checks: ["Explicit format requests are followed."]
+    mistakes: ["Long documents pasted into chat."]
+
+  - name: executing-plans
+    desc: Executes an approved plan task by task, checking each step, updating progress and adapting when something fails. Use after a plan is approved or when the user says go ahead.
+    triggers: [execute the plan, go ahead, run the plan, continue with the steps]
+    ask: "The plan looks good. Go ahead and do it."
+    tools: [todo_write]
+    steps:
+      - Take the next ready task; mark it in progress.
+      - Do the task with the listed tools and skills.
+      - Run its done-test; mark done or record the failure.
+      - On failure, retry once with a fix, then replan or ask.
+      - Keep the to-do list current and report briefly at milestones.
+    output: Updated to-do list and results per task.
+    checks: ["Each completed task passed its done-test."]
+    mistakes: ["Skipping failed tasks silently."]
+
+  - name: subagent-delegation
+    desc: Writes task cards for sub-agents or workers that they can complete alone (goal, context, inputs, outputs, tools, done-test, budget). Use when splitting work across agents.
+    triggers: [delegate, sub-agent, assign task to worker, parallel agents, spawn agent]
+    ask: "Split this research into tasks for three parallel workers."
+    roles: "planner"
+    tools: [todo_write]
+    steps:
+      - Choose only independent tasks for parallel workers.
+      - Write each card with goal, needed context (by reference), inputs, outputs, tools, skills and done-test.
+      - Set a turn and cost budget per card.
+      - Say exactly what to return (compact summary plus file paths).
+    output: Task cards in the TaskGraph format.
+    checks: ["A worker could finish the card without asking questions."]
+    mistakes: ["Cards that depend on knowledge only the planner has."]
+
+  - name: parallel-dispatch
+    desc: Runs independent work in parallel (searches, tool calls, sub-tasks) and merges results, to save time without wasting tokens. Use when several independent lookups or tasks are needed.
+    triggers: [in parallel, at the same time, concurrently, multiple searches]
+    ask: "Look up prices for these 5 products at the same time."
+    tools: [todo_write]
+    steps:
+      - Confirm the items are independent.
+      - Launch them together (parallel tool calls or workers) with the same output format.
+      - Collect results; retry failures once.
+      - Merge into one consistent result and note any missing items.
+    output: Merged results table.
+    checks: ["Every item has a result or a stated failure."]
+    mistakes: ["Parallelizing dependent steps."]
+
+  - name: handoff-notes
+    desc: Writes handoff notes so a fresh agent or person can continue the work (goal, decisions, state, next steps, open issues, files). Use at context limits, shift changes or long-running tasks.
+    triggers: [handoff, summarize progress, continue later, state of work, resume notes]
+    ask: "Write handoff notes so another agent can continue this project."
+    tools: [file_write]
+    steps:
+      - State the goal and success criteria.
+      - List decisions made and why.
+      - Describe the current state with file paths and versions.
+      - List next steps in order and open issues or risks.
+    output: handoff.md with sections Goal, Decisions, State, Next steps, Open issues, Files.
+    checks: ["Someone new could start the next step from these notes alone."]
+    mistakes: ["Narrating history instead of stating the current state."]
+
+  - name: context-compaction
+    desc: Compresses long conversation or work history into a summary that keeps every number, name, date, decision and open question. Use when context is getting long.
+    triggers: [summarize the conversation, compact context, too long, keep the key facts]
+    ask: "Summarize our long conversation so far so we can keep going."
+    roles: "worker"
+    tools: []
+    steps:
+      - Extract goals, decisions, constraints, numbers, names, dates and open questions.
+      - Write them as compact bullets grouped by topic.
+      - Check that nothing critical was lost by comparing with the original.
+    output: Compact summary with message references.
+    checks: ["Every number, name and date from the original is present."]
+    mistakes: ["Smoothing over exact figures."]
+
+  - name: tool-selection
+    desc: Chooses the right tools and the fewest calls for a task (search, code, files, connectors), avoiding unnecessary tool use. Use when unsure which tool to use or how to combine them.
+    triggers: [which tool, how should I do this, use tools, best way to get this]
+    ask: "What's the best way to get the totals from these 10 spreadsheets?"
+    tier: T1
+    tools: []
+    steps:
+      - Identify what information or action is needed.
+      - Pick the tool that does it most directly (one code run over many manual steps).
+      - Prefer connected sources for the user's own data and web search for public facts.
+      - Plan the call order; batch independent calls.
+    output: A short tool plan, then execution.
+    checks: ["No tool call whose result is not used."]
+    mistakes: ["Searching the web for the user's private data."]
+
+  - name: error-recovery
+    desc: Recovers from failed tool calls, bad outputs and dead ends by diagnosing the error, trying a different approach, and reporting honestly. Use when something breaks during a task.
+    triggers: [it failed, error occurred, didn't work, try again, tool error]
+    ask: "The PDF build failed with a font error. Fix it and continue."
+    tools: [code_exec]
+    steps:
+      - Read the full error message and identify the cause.
+      - Fix and retry once with a change (never the identical call).
+      - If it fails again, switch approach (different tool or method).
+      - If still blocked, stop, report what failed and what is needed.
+    output: Recovery result or a clear blocked report.
+    checks: ["No identical retries."]
+    mistakes: ["Hiding the failure in the final answer."]
+
+  - name: ask-clarifying-question
+    desc: Decides when a request is too ambiguous to proceed and asks one short, specific question with options. Use only when a wrong guess would waste significant work.
+    triggers: [unclear request, ambiguous, which one do you mean, need more info, make me a, do the thing, unclear what you mean]
+    ask: "Make me a report."
+    tier: T1
+    tools: [ask_user]
+    steps:
+      - Check whether a reasonable default exists; if yes, proceed and state the assumption.
+      - If not, identify the single most important missing detail.
+      - Ask one question with 2 to 4 concrete options.
+      - Proceed immediately after the answer.
+    output: One question with options, or a stated assumption and the work.
+    checks: ["Only one question asked."]
+    mistakes: ["Asking several questions at once.", "Asking when a default was obvious."]
+
+  - name: budget-awareness
+    desc: Keeps work within the user's time and money budget by estimating costs, choosing cheaper paths and stopping when value is low. Use for long tasks and expensive tool or model use.
+    triggers: [budget, too expensive, cost limit, keep it cheap, how much will this cost]
+    ask: "Do this research but keep the cost under 50 cents."
+    tools: []
+    steps:
+      - Estimate the cost of the planned approach.
+      - Choose cheaper options first (cache, smaller models, fewer sources) when quality allows.
+      - Track spend during work; stop or ask before exceeding the budget.
+      - Report the final cost.
+    output: Work within budget plus a cost line.
+    checks: ["Spend did not exceed the budget."]
+    mistakes: ["Silently exceeding the budget."]
+
+  - name: self-critique-loop
+    desc: Reviews a draft against requirements and a checklist, fixes the top problems, and stops after improvements stop mattering. Use for important writing, plans and code before delivery.
+    triggers: [review your answer, critique and improve, make it better, second draft]
+    ask: "Draft the proposal, then critique it and improve it once."
+    tools: []
+    steps:
+      - List requirements and quality criteria.
+      - Critique the draft against them; rank problems by impact.
+      - Fix the top problems only.
+      - Re-check; stop when remaining issues are minor.
+    output: Improved draft and a short list of fixes made.
+    checks: ["Fixes address the highest-impact issues."]
+    mistakes: ["Endless polishing that changes nothing important."]
+
+  - name: cross-examination
+    desc: Compares two conflicting solutions by finding where they diverge and settling that step with an independent check. Use when models or people disagree on an answer.
+    triggers: [two answers disagree, which answer is right, resolve disagreement, conflicting results]
+    ask: "Two solutions give 42 and 41. Which is right?"
+    effort: high
+    tier: T4
+    tools: [code_exec]
+    steps:
+      - Lay out both solutions side by side, step by step.
+      - Find the first step where they differ.
+      - Check that step independently (compute, test or look up).
+      - Decide which is right and explain the decisive check.
+    output: Verdict, decisive check, and the correct answer.
+    checks: ["The decisive check was actually executed."]
+    mistakes: ["Choosing the more confident-sounding answer."]
+
+  - name: answer-readout
+    desc: Chooses a final answer from several candidates using checks and evidence (votes, tests, verifiers) instead of opinion, and reports confidence honestly. Use when combining outputs from several agents or attempts.
+    triggers: [pick the best answer, combine answers, final answer from candidates, aggregate results]
+    ask: "Here are 4 candidate answers with test results. Choose the final one."
+    effort: high
+    tier: T3
+    roles: "worker planner"
+    tools: [code_exec]
+    steps:
+      - Group equivalent answers.
+      - Collect evidence per group (agreement, test results, verifier verdicts, source support).
+      - Weigh executable checks above opinions; count dependent evidence once.
+      - Choose the best-supported group; if evidence is weak, say so.
+      - Explain the choice in one or two sentences.
+    output: Chosen answer, confidence, and the evidence summary.
+    checks: ["Executable evidence was preferred over judgments."]
+    mistakes: ["Merging answers into an average."]

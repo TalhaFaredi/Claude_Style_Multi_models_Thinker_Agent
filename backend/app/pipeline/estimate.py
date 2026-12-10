@@ -66,6 +66,15 @@ async def estimate(req: dict, chat_id: str | None) -> dict:
             c += call_cost(model, used + prompt_tokens + 1800, max_tokens, thinking)
         parts["answer"] = c + checker_cost()
         calls += 2 + (1 if tools_on else 0)
+    elif kind == "thinker" and config.THINKER_ENGINE == "hive":
+        # HIVE buys only the steps worth their price and stops at the budget, so the pre-check asks whether the
+        # smallest useful run fits: one proposal from the cheapest usable pool model plus one check.
+        from app.core import hiveconfig
+        from app.router import pool as hive_pool
+        usable = [m for m in hiveconfig.roles()["proposer"]["pool"] if hive_pool.usable(m, open_only=True)]
+        first = min((hive_pool.proposal_cost(m, "T2", 0.2, 0.5, "number", used + prompt_tokens + 1200) for m in usable), default=0.0)
+        parts["HIVE (first proposal and check; adds models only when worth it)"] = first * 1.3
+        calls += 2
     elif kind == "thinker":
         n, rounds = team_size(team)
         lean = min(used, 2500) + prompt_tokens

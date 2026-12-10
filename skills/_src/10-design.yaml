@@ -1,0 +1,245 @@
+category: design
+license: Apache-2.0
+defaults: {effort: medium, tier: T5, roles: "worker proposer", tools: [code_exec, artifact_create, artifact_update, artifact_render_check]}
+shared_checks:
+  - "Text contrast meets WCAG AA (4.5:1 body text, 3:1 large text and UI parts)."
+  - "The design is original: no copyrighted characters, logos or recognizable artworks."
+skills:
+  - name: visual-design
+    desc: Applies visual design principles (hierarchy, alignment, spacing, color, typography) to make any visual output clear and attractive. Use when creating or improving pages, slides, posters, charts or UI.
+    triggers: [make it look good, visual design, layout, design principles, prettier]
+    ask: "Improve the visual design of this landing page section."
+    steps:
+      - Identify the main message and the one thing the eye should see first.
+      - Set hierarchy with size, weight and position; limit to 2 typefaces.
+      - Use a spacing scale (4 or 8 px) and align to a grid.
+      - Use a restrained palette (neutrals plus one accent) with checked contrast.
+      - Render and review at real size; remove anything that does not help the message.
+    output: The improved design artifact and 3 to 5 notes on what changed.
+    checks: ["Clear focal point.", "Consistent spacing."]
+    mistakes: ["Too many colors and font sizes."]
+
+  - name: png
+    desc: Creates PNG images of diagrams, charts, cards and simple graphics by rendering code safely. Use when the user wants a picture file such as a diagram, social card or labeled figure.
+    triggers: [png, image file, make an image, picture of a diagram, export as image]
+    ask: "Make a PNG diagram showing the steps of our hiring process."
+    tools: [code_exec, artifact_create, artifact_render_check, diagram_render, chart_render]
+    steps:
+      - Decide the image type (diagram, chart, card) and size (for example 1600 x 900).
+      - Build it with the safest tool (Mermaid or Graphviz for diagrams, Vega-Lite or matplotlib for charts, HTML render for cards).
+      - Use readable font sizes (at least 24 px at 1600 px width) and good contrast.
+      - Render to PNG and check the result visually.
+    output: A PNG artifact with alt text.
+    checks: ["Text is readable at the final size.", "Alt text describes the content."]
+    mistakes: ["Tiny labels that are unreadable when the image is shared."]
+
+  - name: ui-mockup
+    desc: Designs user interface mockups (screens, components, states) as working HTML so they can be viewed and tweaked. Use for app screens, dashboards, forms and redesigns.
+    triggers: [mockup, wireframe, UI design, app screen, design a screen]
+    ask: "Mock up the settings screen for a note-taking app."
+    steps:
+      - List the user's tasks on this screen and the data shown.
+      - Sketch layout regions (header, navigation, content, actions).
+      - Build in HTML and CSS with design tokens; include empty, loading and error states.
+      - Make it responsive (mobile and desktop) and keyboard accessible.
+      - Render screenshots at 390 px and 1280 px widths and review.
+    output: HTML artifact with the mockup and short design notes.
+    checks: ["All important states are shown.", "Works at mobile width."]
+    mistakes: ["Only designing the happy path."]
+
+  - name: design-tokens
+    desc: Defines design tokens (colors, typography, spacing, radius, shadows, motion) for consistent UI across a product. Use when starting a design system or theming an app.
+    triggers: [design tokens, design system, theme variables, CSS variables, color tokens]
+    ask: "Create design tokens for a calm, professional finance app with light and dark themes."
+    tools: [code_exec, file_write, artifact_create]
+    steps:
+      - Choose base scales (type scale, 4 px spacing, radius set).
+      - Define semantic color tokens (background, surface, text, accent, danger) for light and dark.
+      - Check contrast for each text and background pair.
+      - Export as CSS variables and JSON.
+      - Build a preview page showing every token.
+    output: Token files (CSS and JSON) and a preview artifact.
+    checks: ["Every text color passes contrast on its background in both themes."]
+    mistakes: ["Naming tokens by color (blue-500) only, with no semantic layer."]
+
+  - name: color-palette
+    desc: Creates harmonious color palettes for brands, UIs and charts with accessible contrast. Use when choosing colors for anything.
+    triggers: [color palette, colors for, brand colors, color scheme]
+    ask: "Suggest a color palette for an eco-friendly coffee brand."
+    effort: low
+    tier: T2
+    tools: [code_exec, artifact_create]
+    steps:
+      - Choose a base hue from the brand's personality.
+      - Build a palette (primary, secondary, neutrals, success, warning, danger) in tints and shades.
+      - Check contrast pairs and color-blind safety (simulate deuteranopia and protanopia).
+      - Show swatches with hex codes and example usage.
+    output: Palette artifact with hex codes, contrast results and usage notes.
+    checks: ["Color-blind simulation checked for key pairs."]
+    mistakes: ["Relying on red versus green alone to carry meaning."]
+
+  - name: typography-pairing
+    desc: Chooses and pairs fonts with sizes, weights and line heights for readable, attractive text. Use for websites, documents, slides and brands.
+    triggers: [font pairing, typography, which font, typeface, font sizes]
+    ask: "Pick fonts for a law firm website and set the type scale."
+    effort: low
+    tier: T2
+    tools: [artifact_create]
+    steps:
+      - Pick a body font for readability and a display font for personality (or one family).
+      - Use openly licensed fonts (for example from Google Fonts) and note licenses.
+      - Define a type scale with line heights (body 1.5 to 1.7).
+      - Show a specimen with headings, body and UI text.
+    output: Font choices, scale table, and a specimen artifact.
+    checks: ["Fonts are licensed for the intended use."]
+    mistakes: ["Using more than two families."]
+
+  - name: layout-grid
+    desc: Designs page and screen layouts with grids, columns, spacing and responsive breakpoints. Use for web pages, print layouts, dashboards and slide templates.
+    triggers: [grid layout, columns, responsive layout, page structure, spacing system]
+    ask: "Design a responsive grid for a blog with sidebar."
+    tools: [artifact_create, code_exec]
+    steps:
+      - Choose a grid (12-column for web, modular for print) and gutters.
+      - Define breakpoints and how regions rearrange.
+      - Place content blocks with consistent spacing.
+      - Build an HTML or CSS demo and check at each breakpoint.
+    output: Grid spec and demo artifact.
+    checks: ["Line length for reading stays 50 to 80 characters."]
+    mistakes: ["Full-width text lines on large screens."]
+
+  - name: data-chart-design
+    desc: Chooses the right chart type and designs charts that are accurate, readable and honest. Use whenever data is visualized in reports, slides or dashboards.
+    triggers: [which chart, chart design, visualize data, graph this, bar or line]
+    ask: "What chart should I use to show market share changes over 5 years?"
+    effort: low
+    tier: T2
+    tools: [code_exec, chart_render, artifact_create]
+    steps:
+      - Identify the message (comparison, trend, distribution, part-to-whole, relationship).
+      - Pick the chart type for that message.
+      - Start bar charts at zero; label axes with units; use direct labels instead of legends when possible.
+      - Use color only to highlight what matters.
+      - Render and check that the message is obvious in 5 seconds.
+    output: Chart artifact with title that states the message.
+    checks: ["Axes labeled with units.", "No misleading truncated axes for bars."]
+    mistakes: ["Pie charts with many slices.", "3D charts."]
+
+  - name: diagram-mermaid
+    desc: Creates diagrams (flowcharts, sequence, class, state, ER, timelines) with Mermaid that render cleanly. Use to explain processes, architectures and data models.
+    triggers: [diagram, mermaid, flowchart, sequence diagram, architecture diagram]
+    ask: "Draw a sequence diagram of a user logging in with OAuth."
+    effort: low
+    tier: T2
+    tools: [diagram_render, artifact_create]
+    steps:
+      - Choose the diagram type that matches the question.
+      - Write Mermaid with short labels and clear direction.
+      - Group related nodes in subgraphs; avoid crossing lines.
+      - Render and fix syntax or layout problems.
+    output: Mermaid artifact (and PNG or SVG if requested).
+    checks: ["Renders without syntax errors.", "Labels are short and readable."]
+    mistakes: ["Putting full sentences inside nodes."]
+
+  - name: flowchart-design
+    desc: Designs clear process flowcharts with decisions, loops and swimlanes for business processes and algorithms. Use for documenting procedures and decision logic.
+    triggers: [flowchart, process flow, decision tree, swimlane, workflow diagram]
+    ask: "Make a flowchart for our refund approval process."
+    effort: low
+    tier: T2
+    tools: [diagram_render, artifact_create]
+    steps:
+      - List steps, decisions (yes or no) and actors.
+      - Use standard shapes (start and end, step, decision).
+      - Use swimlanes when several roles are involved.
+      - Check every decision has all branches and every path ends.
+    output: Flowchart artifact.
+    checks: ["Every path reaches an end."]
+    mistakes: ["Decisions with a missing branch."]
+
+  - name: infographic
+    desc: Designs infographics that turn data or processes into a visual story with numbers, icons and short text. Use for social media, reports and education.
+    triggers: [infographic, visual summary, data poster, explain visually]
+    ask: "Make an infographic about how much water different foods need."
+    tools: [code_exec, artifact_create, artifact_render_check, web_search]
+    steps:
+      - Collect accurate numbers with sources.
+      - Plan the story in 3 to 6 blocks with one message each.
+      - Use simple shapes and icons, big numbers and short labels.
+      - Build as HTML or SVG and export PNG; add sources at the bottom.
+    output: Infographic artifact with sources.
+    checks: ["Numbers sourced.", "Readable on a phone."]
+    mistakes: ["Decorative clutter hiding the numbers."]
+
+  - name: poster-flyer
+    desc: Designs posters and flyers for events, announcements and promotions with clear hierarchy and print-ready sizes. Use when the user needs a printable or shareable promotional design.
+    triggers: [poster, flyer, event poster, print design, leaflet]
+    ask: "Design an A4 flyer for a weekend coding workshop."
+    tools: [code_exec, artifact_create, artifact_render_check]
+    steps:
+      - Collect the essentials (what, when, where, who, call to action).
+      - Choose size (A4, letter, A3) and margins with bleed for print.
+      - Create hierarchy (headline, key details, call to action).
+      - Build as HTML or SVG and export PDF and PNG.
+    output: Poster artifact in print and screen formats.
+    checks: ["Date, time and place readable from 2 meters (for posters)."]
+    mistakes: ["Too much text."]
+
+  - name: slide-design
+    desc: Improves the visual design of slides (layout, hierarchy, charts, consistency) without changing the message. Use when a deck looks cluttered or inconsistent.
+    triggers: [improve slides, slide design, deck looks bad, make slides cleaner]
+    ask: "Make these slides cleaner and more consistent."
+    tools: [code_exec, artifact_create, artifact_update, artifact_render_check]
+    steps:
+      - Audit slides for clutter, inconsistent fonts, colors and alignment.
+      - "Apply one template: title positions, font sizes, colors."
+      - Reduce text; turn lists into visuals where helpful.
+      - Re-render and compare before and after.
+    output: Updated deck and a list of design changes.
+    checks: ["Consistent title position and size on all slides."]
+    mistakes: ["Changing the content while redesigning."]
+
+  - name: brand-guidelines
+    desc: Creates brand guideline documents (logo usage rules, colors, typography, voice, examples) for consistent communication. Use for new brands or organizing existing brand assets.
+    triggers: [brand guidelines, brand book, style guide brand, brand identity]
+    ask: "Create brand guidelines for our startup with colors, fonts and tone of voice."
+    tools: [artifact_create, code_exec, artifact_render_check]
+    steps:
+      - Define brand personality and voice in 3 to 5 traits with examples.
+      - Specify colors (with codes), typography and spacing rules.
+      - Describe logo usage (clear space, minimum size, what not to do) using the user's own logo.
+      - Show examples (social post, slide, email).
+    output: Brand guidelines document (PDF or HTML).
+    checks: ["Every rule has an example."]
+    mistakes: ["Inventing a logo that imitates another brand."]
+
+  - name: color-contrast-check
+    desc: Checks color combinations for accessible contrast and suggests compliant alternatives. Use when choosing text and background colors or auditing a design.
+    triggers: [contrast ratio, accessible colors, WCAG contrast, is this readable]
+    ask: "Is white text on #4CAF50 accessible?"
+    effort: low
+    tier: T1
+    tools: [code_exec]
+    steps:
+      - Convert colors to relative luminance.
+      - Compute contrast ratios for each pair.
+      - Compare with WCAG thresholds for the text size.
+      - Suggest the closest compliant shade when a pair fails.
+    output: Table of pairs with ratios, pass or fail, and suggestions.
+    checks: ["Ratios computed with the WCAG formula."]
+    mistakes: ["Judging contrast by eye."]
+
+  - name: svg-illustration
+    desc: Creates original simple illustrations and icons as clean SVG code. Use for small graphics, icons, logos for the user's own brand, and decorative visuals.
+    triggers: [svg, icon, illustration, vector graphic, simple drawing]
+    ask: "Draw a simple SVG icon of a paper plane."
+    tools: [code_exec, artifact_create, artifact_render_check]
+    avoid: ["Requests to draw known characters, mascots or copyrighted artworks (offer an original design instead)."]
+    steps:
+      - Define size (viewBox), style (line or filled) and colors.
+      - Build with simple shapes and paths; keep the code small.
+      - Ensure it scales cleanly and has a title for accessibility.
+      - Render to check appearance.
+    output: SVG artifact (and PNG on request).
+    checks: ["Renders correctly at 24 px and 256 px."]
+    mistakes: ["Huge path data from auto-tracing when simple shapes would do."]

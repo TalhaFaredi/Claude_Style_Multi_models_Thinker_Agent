@@ -1,0 +1,244 @@
+category: math
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker", tools: [code_exec]}
+shared_checks:
+  - "The final answer was checked by a second method (code, substitution or estimation)."
+skills:
+  - name: math-solving
+    desc: General method for solving math problems correctly and explaining them simply, with every calculation checked. Use for homework, word problems, exam questions and any request that needs a numeric or symbolic answer.
+    triggers: [solve, calculate, math problem, word problem, equation, how much, final price, percent off, costs dollars, how much will]
+    ask: "A shirt costs 80 dollars, gets 25% off, then 10% tax is added. What is the final price?"
+    steps:
+      - "Write what is given (Input) and what is asked, with units."
+      - Choose the method and say why in one line.
+      - "Work step by step, one operation per line (Step), keeping units."
+      - Compute exactly with code_exec or fractions when numbers are messy.
+      - "Check the result a second way: substitute back, estimate, or recompute."
+      - "State the answer clearly (Output) with its unit."
+    output: "Input, Step, Output blocks, then FINAL: answer when the role card requires it."
+    checks: ["Units are present and consistent.", "The answer is reasonable in size (quick estimate)."]
+    mistakes: ["Applying percentage changes to the wrong base.", "Rounding too early."]
+
+  - name: arithmetic-checking
+    desc: Verifies arithmetic, percentages, ratios and money calculations exactly. Use whenever a response contains numbers that must be right, such as prices, totals, splits, interest or conversions.
+    triggers: [check my math, percentage, total, discount, split the bill, ratio, comes to, items at each, with tax, is this total right]
+    ask: "Check this: 3 items at 12.40 each with 8% tax comes to 40.18."
+    effort: low
+    tools: [code_exec, calculator]
+    steps:
+      - Extract every number and operation from the text.
+      - Recompute with exact decimal arithmetic (Python Decimal or fractions).
+      - Compare with the stated results and mark each as correct or wrong.
+      - For wrong ones, show the correct value and where the error happened.
+    output: A short table of claimed vs correct values with a verdict per line.
+    checks: ["Rounding rules (2 decimals for money) are stated.", "Each claimed number was recomputed."]
+    mistakes: ["Using floating point for money and getting 0.30000000000000004 style errors."]
+
+  - name: algebra
+    desc: Solves equations, inequalities and systems; simplifies, factors and rearranges expressions. Use for linear, quadratic, polynomial, rational, exponential and logarithmic algebra.
+    triggers: [solve for x, factor, simplify, quadratic, system of equations, inequality]
+    ask: "Solve x^2 - 5x + 6 = 0 and explain each step."
+    steps:
+      - Identify the type of equation and its domain restrictions (division by zero, logs, roots).
+      - Solve step by step, applying the same operation to both sides.
+      - Use sympy (solve, factor, simplify) to confirm.
+      - Check each solution in the original equation and drop extraneous ones.
+      - Present the solution set in the requested form.
+    output: Steps, then the solution set with domain notes.
+    checks: ["Every solution satisfies the original equation.", "Domain restrictions are respected."]
+    mistakes: ["Dividing by a variable that can be zero.", "Squaring both sides and keeping extraneous roots."]
+
+  - name: calculus
+    desc: Solves and explains derivatives, integrals, limits and series with symbolic checks. Use for any calculus question, rates of change, areas, optimization with derivatives, or convergence.
+    triggers: [derivative, integral, limit, series, differentiate, integrate, convergence, e^x, from 0 to 1, area under, rate of change]
+    ask: "Find the integral of x*e^x from 0 to 1 and explain each step."
+    steps:
+      - Identify the operation and the technique (chain rule, substitution, by parts, L'Hopital, ratio test).
+      - Carry out the technique with every intermediate expression written.
+      - Verify with sympy (diff, integrate, limit, summation) and, for definite integrals, numerically with scipy.
+      - Check special points (where functions are undefined, endpoints).
+      - Give the final result and, for word problems, its meaning with units.
+    output: Steps, the result, and the verification line.
+    checks: ["Antiderivatives differentiate back to the integrand.", "Definite integrals match numeric integration within 1e-6."]
+    mistakes: ["Forgetting the chain rule inner derivative.", "Ignoring an improper integral's divergence."]
+
+  - name: linear-algebra
+    desc: Works with vectors, matrices, determinants, eigenvalues, linear systems and transformations. Use for linear algebra coursework, graphics math, least squares and ML math.
+    triggers: [matrix, eigenvalue, determinant, vector, linear system, rank, inverse]
+    ask: "Find the eigenvalues and eigenvectors of [[2,1],[1,2]]."
+    steps:
+      - Write the matrices and the question precisely; note dimensions.
+      - Choose the method (row reduction, characteristic polynomial, decomposition).
+      - Compute step by step; confirm with numpy or sympy (exact for small integer matrices).
+      - Check results (A v = lambda v, A A^-1 = I, residual of least squares).
+      - Interpret the result geometrically when useful.
+    output: Steps, results, and the check equations.
+    checks: ["Dimensions are compatible in every product.", "Eigen pairs satisfy A v = lambda v."]
+    mistakes: ["Mixing row and column vector conventions."]
+
+  - name: probability
+    desc: Computes probabilities for events, conditional probability, expected values and common distributions. Use for dice, cards, games, risk, queues and puzzle-style probability questions.
+    triggers: [probability, odds, chance, expected value, dice, cards, distribution]
+    ask: "What is the probability of getting at least one six in four rolls of a die?"
+    effort: high
+    tier: T3
+    steps:
+      - Define the sample space and events precisely; state independence assumptions.
+      - Choose the method (complement, counting, conditional, linearity of expectation).
+      - Compute exactly with fractions.
+      - Verify with a Monte Carlo simulation of at least 100,000 trials in code_exec.
+      - Explain the result in plain words (for example 1 in 2 chance).
+    output: Method, exact answer as a fraction and decimal, simulation check.
+    checks: ["Simulation agrees with the exact answer within 3 standard errors.", "Probabilities are between 0 and 1."]
+    mistakes: ["Adding probabilities of overlapping events.", "Assuming independence without reason."]
+
+  - name: statistics-inference
+    desc: Chooses and explains confidence intervals, hypothesis tests, p-values and effect sizes. Use when someone asks whether a difference is significant or how precise an estimate is.
+    triggers: [p-value, significant, confidence interval, hypothesis test, t-test, standard error]
+    ask: "Group A averaged 72 and group B 68 with these sample sizes. Is the difference significant?"
+    steps:
+      - State the question, the data type and the study design (paired or independent).
+      - Pick a test that fits the data and check its assumptions.
+      - Compute the statistic, p-value, confidence interval and effect size with scipy or statsmodels.
+      - Interpret in plain words without overstating (significant is not the same as important).
+      - Note limitations (sample size, multiple testing, bias).
+    output: Test used and why, numbers, and a plain-language conclusion.
+    checks: ["Assumptions of the test were checked or stated.", "The effect size is reported, not only the p-value."]
+    mistakes: ["Saying a p-value is the chance the null hypothesis is true."]
+
+  - name: combinatorics
+    desc: Counts arrangements, selections and paths using permutations, combinations, inclusion-exclusion and recursion. Use for counting questions in puzzles, competitions and probability.
+    triggers: [how many ways, arrangements, permutations, combinations, choose, count the number]
+    ask: "In how many ways can 5 people sit around a round table?"
+    effort: high
+    tier: T3
+    steps:
+      - Decide if order matters and whether repetition is allowed; note symmetries.
+      - Build a formula (or recursion) and explain each factor.
+      - Verify by brute-force enumeration with code_exec for small cases.
+      - If the brute force differs, find the overcount or undercount.
+      - Give the general formula and the requested number.
+    output: Formula with explanation, the number, and the brute-force check.
+    checks: ["Brute force matches the formula on small sizes."]
+    mistakes: ["Double counting rotations or reflections.", "Forgetting identical items."]
+
+  - name: number-theory
+    desc: Solves problems about divisibility, primes, gcd, modular arithmetic and Diophantine equations. Use for competition number theory, cryptography basics and integer puzzles.
+    triggers: [prime, divisible, modulo, gcd, remainder, integer solutions]
+    ask: "Find the remainder when 7^100 is divided by 13."
+    effort: high
+    tier: T3
+    steps:
+      - Restate the problem in modular or divisibility language.
+      - Apply the right tool (Euclid, Fermat, Euler, CRT, factoring, bounding).
+      - Compute with Python big integers to confirm (pow with modulus).
+      - Check edge cases and that all integer solutions are found.
+      - Present the answer with the key argument.
+    output: The argument and the verified answer.
+    checks: ["Direct computation confirms the result."]
+    mistakes: ["Applying Fermat's little theorem when the modulus is not prime."]
+
+  - name: geometry
+    desc: Solves plane and solid geometry problems, coordinate geometry and trigonometry with diagrams described in words. Use for areas, angles, distances, volumes and triangle problems.
+    triggers: [triangle, angle, area, circle, volume, coordinates, trigonometry]
+    ask: "A triangle has sides 7, 8 and 9. What is its area?"
+    steps:
+      - Describe the figure and label points and known values.
+      - Choose a method (classical theorems, coordinates, vectors, trigonometry).
+      - Compute step by step; use code_exec to check with coordinates or numerics.
+      - Check special cases and that lengths and angles are possible (triangle inequality).
+      - State the answer with units.
+    output: Labeled description, steps, answer with units.
+    checks: ["A numeric coordinate check agrees with the answer."]
+    mistakes: ["Assuming a figure is drawn to scale or is a right angle."]
+
+  - name: proof-writing
+    desc: Writes clear, rigorous mathematical proofs and checks existing ones for gaps. Use for prove-that questions, induction, contradiction, and reviewing a student's proof.
+    triggers: [prove, proof, show that, induction, contradiction, rigorous]
+    ask: "Prove that the square root of 2 is irrational."
+    effort: high
+    tier: T3
+    steps:
+      - State exactly what is to be proved, with all hypotheses.
+      - Choose a strategy (direct, contradiction, induction, construction, contrapositive) and say why.
+      - Write the proof in short numbered statements, each justified.
+      - Check every step for hidden assumptions and missing cases.
+      - Test the statement on examples with code_exec to catch false claims early.
+    output: Statement, strategy, numbered proof, and "This completes the proof."
+    checks: ["Every step cites a definition, hypothesis or earlier step.", "Base case and inductive step are both present for induction."]
+    mistakes: ["Proving the converse.", "Assuming what is to be proved."]
+
+  - name: olympiad-strategies
+    desc: Applies competition problem-solving strategies (invariants, extremal principle, pigeonhole, symmetry, smart substitutions) to very hard problems. Use for AIME, olympiad and puzzle-hunt style math.
+    triggers: [olympiad, AIME, competition math, IMO, hard math problem, invariant, pigeonhole]
+    ask: "AIME style: find the number of ordered pairs of positive integers (a,b) with a+b=1000 and neither has a zero digit."
+    effort: high
+    tier: T3
+    steps:
+      - Try small cases and look for a pattern (use code_exec to generate data).
+      - List candidate strategies and pick the one that fits the structure.
+      - Solve, keeping careful track of boundary cases.
+      - Confirm by brute force when the search space allows.
+      - For answer-format competitions, check the answer format (AIME answers are integers 0 to 999).
+    output: Key idea, solution, brute-force confirmation, final answer.
+    checks: ["Brute force or a second method confirms the answer.", "The answer matches the competition format."]
+    mistakes: ["Trusting a pattern from small cases without proof or full check."]
+
+  - name: numerical-methods
+    desc: Uses numerical methods (root finding, numerical integration, ODE solvers, interpolation, optimization) with error awareness. Use when an exact answer is impossible or too slow.
+    triggers: [numerically, approximate, root finding, ODE, simulation, Newton's method]
+    ask: "Numerically solve x = cos(x) to 8 decimal places."
+    steps:
+      - State why a numeric method is needed and the accuracy required.
+      - Choose a method and its parameters (tolerance, step size).
+      - Implement with scipy or numpy in code_exec.
+      - Check convergence (halve the step or tighten the tolerance and compare).
+      - Report the result with its estimated error.
+    output: Method, result with digits justified by the error estimate.
+    checks: ["Result is stable when the tolerance is tightened."]
+    mistakes: ["Reporting more digits than the error allows."]
+
+  - name: optimization-modeling
+    desc: Turns a decision problem into a mathematical optimization model (linear, integer or nonlinear) and solves it. Use for production planning, diet, routing, budgeting and allocation questions.
+    triggers: [maximize, minimize, optimal, linear programming, best allocation, constraints]
+    ask: "How many of products A and B should we make to maximize profit given these machine hours?"
+    effort: high
+    tier: T3
+    steps:
+      - Define decision variables with units.
+      - Write the objective and every constraint.
+      - Solve with scipy.optimize, PuLP or OR-Tools in code_exec.
+      - Check the solution satisfies all constraints and test sensitivity of key numbers.
+      - Explain the solution and which constraints are binding.
+    output: The model in math form, the solution table, and binding constraints in plain words.
+    checks: ["All constraints hold at the solution.", "Integer requirements are respected."]
+    mistakes: ["Forgetting non-negativity.", "Treating an integer problem as continuous."]
+
+  - name: symbolic-verification
+    desc: Checks mathematical results with a computer algebra system (sympy) instead of by eye. Use to verify any formula, identity, derivative, integral, solution or simplification before stating it.
+    triggers: [verify, check this formula, is this identity true, simplify check, sympy]
+    ask: "Verify that (a+b)^3 = a^3 + 3a^2 b + 3a b^2 + b^3."
+    effort: low
+    steps:
+      - Translate the claim into sympy expressions with the right assumptions (positive, integer, real).
+      - Use simplify, expand, equals or solve to test it.
+      - If inconclusive, test at random numeric points (at least 5).
+      - Report verified, false (with a counterexample) or unknown.
+    output: Verdict with the code result.
+    checks: ["Assumptions on symbols match the problem."]
+    mistakes: ["Trusting simplify returning a different-looking form as proof of inequality."]
+
+  - name: unit-conversion
+    desc: Converts and checks units, including compound units, currency with dated rates, and dimensional consistency. Use for engineering, cooking, travel, physics and any calculation mixing units.
+    triggers: [convert, units, km to miles, kWh, per hour, metric, imperial]
+    ask: "Convert 65 miles per hour into meters per second."
+    effort: low
+    tools: [code_exec, calculator, web_search]
+    steps:
+      - Write the quantity with its unit and the target unit.
+      - Convert with pint (or exact factors), keeping full precision.
+      - For currency, look up a dated exchange rate and state the date.
+      - Round only at the end, to sensible precision.
+    output: Input, Step with factors, Output with unit.
+    checks: ["The conversion factor source is exact or stated.", "Currency rates include a date."]
+    mistakes: ["Confusing kW (power) with kWh (energy)."]

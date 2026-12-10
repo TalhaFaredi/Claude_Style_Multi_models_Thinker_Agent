@@ -1,0 +1,2 @@
+<!-- Output contract for answer_type code | Placeholders: $language, $entrypoint -->
+Write a short explanation (at most 5 lines), then the complete solution in ONE fenced code block in $language. The code must be complete and runnable, include all imports, and expose $entrypoint. Do not include example usage or tests inside the block unless asked. Nothing may come after the code block except one line: FINAL: code

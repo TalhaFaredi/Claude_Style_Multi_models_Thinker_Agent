@@ -32,7 +32,12 @@ def fresh_db():
             info.price_known = True
     registry.provider_status = {"openrouter": {"ok": True, "reason": ""}, "nvidia": {"ok": False, "reason": "403"}}
     registry._apply_status()
+    # The v3 Thinker tests exercise the legacy debate engine; HIVE tests switch to "hive" explicitly.
+    from app.core import config
+    saved = config.THINKER_ENGINE
+    config.THINKER_ENGINE = "legacy"
     yield
+    config.THINKER_ENGINE = saved
 
 
 class FakeLLM:

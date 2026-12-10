@@ -72,7 +72,7 @@ class TokenGate:
 
     async def __call__(self, scope, receive, send):
         path = scope.get("path", "")
-        if (scope["type"] == "http" and not config.AUTH_REQUIRED and config.APP_TOKEN and scope["method"] != "OPTIONS" and path.startswith("/api/")
+        if (scope["type"] == "http" and not config.AUTH_REQUIRED and config.APP_TOKEN and scope["method"] != "OPTIONS" and path.startswith(("/api/", "/v1/"))
                 and not (scope["method"] == "GET" and path.startswith("/api/artifacts/"))):
             given = dict(scope["headers"]).get(b"authorization", b"").decode("latin-1").removeprefix("Bearer ").strip()
             if not hmac.compare_digest(given.encode(), config.APP_TOKEN.encode()):

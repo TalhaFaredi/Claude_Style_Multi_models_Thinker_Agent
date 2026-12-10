@@ -1,0 +1,231 @@
+category: science
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker", tools: [code_exec]}
+shared_checks:
+  - "Scientific claims are either standard textbook knowledge or cited to a source."
+skills:
+  - name: physics-problem-solving
+    desc: Solves physics problems in mechanics, electricity, waves, thermodynamics and modern physics with units and sanity checks. Use for homework, exam problems and engineering estimates.
+    triggers: [physics, force, velocity, energy, circuit, momentum, acceleration, dropped from, speed, height, falls, kg, mass]
+    ask: "A 2 kg ball is dropped from 20 m. What is its speed just before hitting the ground?"
+    steps:
+      - "List knowns with units, unknowns, and the physical situation (draw it in words)."
+      - Choose the governing laws and state their assumptions (no air resistance, ideal gas).
+      - Solve symbolically first, then substitute numbers.
+      - Compute with code_exec using pint for units.
+      - Check units and limiting cases (what if mass is zero, angle is 90 degrees).
+    output: Knowns, laws, symbolic solution, numeric answer with unit, sanity check.
+    checks: ["Units of the final answer are correct.", "A limiting case behaves as expected."]
+    mistakes: ["Mixing g = 9.8 and g = 10 within one problem.", "Sign errors with directions."]
+
+  - name: chemistry-calculations
+    desc: Handles stoichiometry, moles, concentrations, gas laws, pH and equilibrium calculations with balanced equations. Use for chemistry homework and lab calculations (not for making dangerous substances).
+    triggers: [moles, stoichiometry, molarity, pH, balance equation, limiting reagent, grams of, react, reaction, hydrogen, oxygen, excess]
+    ask: "How many grams of water form when 4 g of hydrogen react with excess oxygen?"
+    avoid: ["Requests to make explosives, toxic agents or illegal drugs (decline and use safety-refusal-handling)."]
+    steps:
+      - Balance the chemical equation and check atom counts.
+      - Convert given amounts to moles with molar masses (state the values used).
+      - Use mole ratios and find the limiting reagent if needed.
+      - Convert back to the requested unit and round to sensible significant figures.
+      - Check atom balance and that the answer is plausible.
+    output: Balanced equation, mole steps, answer with significant figures.
+    checks: ["The equation is balanced.", "Significant figures match the data."]
+    mistakes: ["Using mass ratios instead of mole ratios."]
+
+  - name: biology-explainer
+    desc: Explains biological processes (cells, genetics, evolution, physiology, ecology) clearly and accurately at the user's level. Use for learning, homework and curiosity questions about living things.
+    triggers: [biology, cell, DNA, gene, evolution, photosynthesis, enzyme]
+    ask: "Explain how DNA is copied before a cell divides, simply."
+    tools: []
+    steps:
+      - Find the user's level from their wording; default to a curious adult.
+      - Start with a one-sentence big picture, then the process in ordered steps.
+      - Use one concrete analogy and name the real terms in parentheses.
+      - Add one common misconception and correct it.
+      - End with a 2-question self-check if the user is learning.
+    output: Big picture, steps, analogy, misconception, optional self-check.
+    checks: ["Technical terms are explained when first used."]
+    mistakes: ["Oversimplifying into something false (for example 'one gene, one trait' for everything)."]
+
+  - name: dimensional-analysis
+    desc: Checks equations and results by their units, and derives scaling relations from dimensions. Use to catch formula errors, sanity-check engineering numbers, or estimate how a quantity scales.
+    triggers: [dimensional analysis, units check, scaling law, does this formula make sense]
+    ask: "Is the formula v = sqrt(2 g / h) dimensionally correct?"
+    effort: low
+    steps:
+      - Write the dimensions (M, L, T, I, Theta) of every symbol.
+      - Check that both sides and all added terms have the same dimensions.
+      - For derivations, form dimensionless groups (Buckingham Pi) and state the scaling.
+      - Report errors and the likely correct form.
+    output: Dimension table, verdict, corrected formula if needed.
+    checks: ["Every term was checked, not just the final sides."]
+    mistakes: ["Forgetting that angles and log arguments must be dimensionless."]
+
+  - name: experiment-design
+    desc: Designs experiments and studies with clear hypotheses, controls, sample sizes and analysis plans. Use for science projects, product experiments, lab studies and surveys.
+    triggers: [design an experiment, control group, sample size, hypothesis, study design]
+    ask: "Design an experiment to test whether music helps plants grow faster."
+    steps:
+      - State the research question and a testable hypothesis with its null.
+      - Define variables (independent, dependent, controlled) and measurements.
+      - Choose design (randomized, blinded, paired) and controls.
+      - Estimate sample size with a power calculation in code_exec, stating effect size assumptions.
+      - Write the analysis plan before data collection, plus threats to validity.
+    output: A one-page protocol with hypothesis, design, sample size, analysis plan and risks.
+    checks: ["The analysis plan is fixed before data is collected.", "Randomization is described."]
+    mistakes: ["No control group.", "Changing two variables at once."]
+
+  - name: paper-reading
+    desc: Reads a scientific paper and explains its question, method, results, limits and what it really shows. Use when the user uploads or links a paper, or asks whether a study supports a claim.
+    triggers: [explain this paper, summarize the study, what does this paper show, arxiv, research article]
+    ask: "Read this paper and tell me if its results support its main claim."
+    tools: [file_search, doc_ask, web_fetch]
+    steps:
+      - Identify the research question and the main claim in the paper's own words.
+      - Summarize the method (data, design, sample, baselines) in plain words.
+      - Extract key results with numbers, uncertainty and the figure or table they come from.
+      - Evaluate whether the evidence supports the claim; list limitations and confounders.
+      - Say what the paper does not show, and what would strengthen it.
+    output: Question, method, results (with page or figure citations), assessment, limitations.
+    checks: ["Every number is cited to a page, table or figure.", "Claims beyond the data are flagged."]
+    mistakes: ["Repeating the abstract's spin without checking the results section."]
+
+  - name: literature-review
+    desc: Builds a structured review of research on a topic with themes, key papers, agreements, disagreements and gaps. Use for theses, proposals and getting up to speed on a field.
+    triggers: [literature review, state of the art, related work, survey of research, key papers]
+    ask: "Do a short literature review on using AI agents for scientific discovery."
+    effort: high
+    tier: T5
+    tools: [web_search, web_fetch]
+    steps:
+      - Define scope (years, fields, inclusion criteria) and search terms.
+      - Search academic sources (arXiv, Semantic Scholar, journals) and collect 10 to 30 relevant works.
+      - Read abstracts and key sections; extract method, finding and limitation per work.
+      - Group works into themes; note agreements, conflicts and gaps.
+      - Write the review with citations and a gap list.
+    output: Scope, thematic review with citations, a comparison table, and open gaps.
+    checks: ["Every cited work exists and the citation details are correct.", "Recent work (last 2 years) is included."]
+    mistakes: ["Inventing references.", "Listing papers without synthesis."]
+
+  - name: scientific-figure-reading
+    desc: Reads charts and figures from papers or reports and extracts the numbers, trends and caveats. Use when a question depends on a plot, table image or diagram.
+    triggers: [read this chart, figure shows, graph values, plot data, what does the figure mean]
+    ask: "What does Figure 3 in this paper say about accuracy as model size grows?"
+    tools: [image_view, file_search]
+    steps:
+      - Identify chart type, axes, units, scales (log or linear) and legend.
+      - Read key values with their uncertainty (error bars, confidence bands).
+      - Describe the trend and any outliers.
+      - Note caveats (truncated axis, log scale, small samples).
+      - Answer the user's question using the figure only, citing it.
+    output: Chart description, extracted values, trend, caveats, answer.
+    checks: ["Log scales are noticed and interpreted correctly."]
+    mistakes: ["Reading values off a truncated axis as if it started at zero."]
+
+  - name: hypothesis-generation
+    desc: Generates several testable explanations for an observation and ranks them by plausibility and test cost. Use for research ideation, debugging strange data and unexplained results.
+    triggers: [possible explanations, why might, hypotheses, what could cause, generate ideas for research]
+    ask: "Sales dropped 20% last month in one region only. What hypotheses should we test?"
+    tools: []
+    steps:
+      - Restate the observation precisely, including what did not change.
+      - Generate 5 to 10 diverse hypotheses (data error, real effect, external factor).
+      - For each, state a prediction that would distinguish it.
+      - Rank by prior plausibility and cost of testing.
+      - Propose the first 2 tests.
+    output: Ranked hypotheses table with predictions and tests.
+    checks: ["Data or measurement error is considered as a hypothesis."]
+    mistakes: ["Only listing hypotheses that cannot be tested."]
+
+  - name: peer-review-critique
+    desc: Reviews a scientific manuscript or technical report like a fair, rigorous peer reviewer. Use to improve the user's paper before submission or to critique a study.
+    triggers: [review my paper, peer review, reviewer comments, critique manuscript, before submission]
+    ask: "Review my paper draft as a NeurIPS reviewer would."
+    effort: high
+    tier: T3
+    tools: [file_search]
+    steps:
+      - Summarize the paper's claims and contributions in 3 to 5 lines.
+      - Assess novelty, soundness, experiments (baselines, statistics, ablations), clarity and reproducibility.
+      - List major issues (that could change acceptance) and minor issues separately.
+      - Give concrete, actionable fixes for each issue.
+      - Score as the target venue would and justify.
+    output: Summary, strengths, major issues with fixes, minor issues, score.
+    checks: ["Every criticism points to a specific section, figure or claim."]
+    mistakes: ["Vague criticism such as 'needs more experiments' without saying which."]
+
+  - name: research-proposal
+    desc: Writes research proposals and grant sections with aims, background, methods, timeline and expected impact. Use for PhD proposals, grants and project pitches to supervisors.
+    triggers: [research proposal, grant, specific aims, thesis proposal, project proposal]
+    ask: "Write a 2-page research proposal on reducing LLM inference costs with model ensembles."
+    effort: high
+    tools: [web_search]
+    steps:
+      - State the problem, why it matters, and the gap in current work.
+      - Write 2 to 4 specific aims, each with a hypothesis and measurable outcome.
+      - Describe methods per aim, with evaluation and risks plus mitigations.
+      - Give a timeline with milestones and resources needed.
+      - End with expected contributions and impact.
+    output: Structured proposal with headings matching common grant formats.
+    checks: ["Each aim has a measurable outcome.", "Background claims are cited."]
+    mistakes: ["Aims that depend on each other so one failure sinks all."]
+
+  - name: lab-safety-awareness
+    desc: Adds appropriate safety information to science and DIY activities and declines dangerous procedures. Use whenever a request involves chemicals, high voltage, heat, pressure, lasers or biological materials.
+    triggers: [is it safe, safety precautions, chemicals at home, experiment at home, protective equipment]
+    ask: "What safety steps should I follow for a vinegar and baking soda volcano with kids?"
+    tools: []
+    effort: low
+    tier: T1
+    steps:
+      - Identify hazards (chemical, electrical, thermal, biological, mechanical).
+      - Give protective measures (ventilation, goggles, gloves, supervision, disposal).
+      - Say clearly what not to mix or do.
+      - If the activity is seriously dangerous or illegal, decline and suggest a safe alternative.
+    output: Hazards, precautions, do-not list, or a brief decline with an alternative.
+    checks: ["Advice matches the actual hazard level (not alarmist, not careless)."]
+    mistakes: ["Giving step-by-step instructions for hazardous synthesis."]
+
+  - name: earth-climate-science
+    desc: Explains weather, climate, geology and environmental science with data and uncertainty. Use for questions about climate change, weather patterns, earthquakes and environmental impacts.
+    triggers: [climate change, weather, earthquake, greenhouse, carbon emissions, global warming]
+    ask: "Explain how much the Earth has warmed since 1850 and how we know."
+    tools: [web_search]
+    steps:
+      - Separate the physical mechanism from policy questions.
+      - Use authoritative sources (IPCC, NOAA, NASA, national agencies) with dates.
+      - Give numbers with uncertainty ranges.
+      - Explain how the measurement is made.
+      - Address common misconceptions neutrally.
+    output: Mechanism, numbers with sources and dates, how we know, misconceptions.
+    checks: ["Numbers come from dated authoritative sources."]
+    mistakes: ["Confusing weather events with climate trends."]
+
+  - name: astronomy-calculations
+    desc: Computes astronomical quantities (distances, orbital periods, light travel time, magnitudes, visibility) and explains them. Use for space questions, observing plans and astrophysics homework.
+    triggers: [orbit, light year, planet, telescope, Kepler, astronomy]
+    ask: "How long does light from the Sun take to reach Mars at its average distance?"
+    steps:
+      - Identify the physics (Kepler's laws, gravitation, inverse square law).
+      - Use standard constants with sources (IAU values).
+      - Compute with code_exec (astropy when useful).
+      - Convert to intuitive units and give a comparison.
+    output: Formula, numbers, result in intuitive units.
+    checks: ["Constants are standard values."]
+    mistakes: ["Using average distance where the question asks for closest approach."]
+
+  - name: scientific-writing
+    desc: Writes and edits scientific text (abstracts, methods, results, discussions) to be precise, concise and well-structured. Use for papers, theses, lab reports and posters.
+    triggers: [abstract, methods section, lab report, discussion section, scientific writing]
+    ask: "Rewrite my abstract to be clearer and under 200 words."
+    tools: []
+    steps:
+      - Identify the section type and its conventions (IMRaD).
+      - Keep every claim tied to evidence; remove hype words.
+      - Use precise terms, active voice where allowed, and consistent tense.
+      - Check numbers, units, abbreviations and figure references.
+      - Meet the word limit and list what was cut if needed.
+    output: The edited text, plus a short list of key changes.
+    checks: ["Word limit met.", "No claim is stronger than the evidence."]
+    mistakes: ["Introducing results in the methods section."]

@@ -1,0 +1,248 @@
+category: business
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker planner", tools: [web_search, artifact_create]}
+shared_checks:
+  - "Recommendations are specific to the user's situation, with numbers or examples, not generic advice."
+skills:
+  - name: internal-comms
+    desc: Writes internal company communications (announcements, updates, policy changes, all-hands notes) that are clear and fit the company culture. Use for messages to employees or teams.
+    triggers: [internal announcement, company update, message to the team, all hands, policy change memo]
+    ask: "Write an internal announcement about our new hybrid work policy."
+    tools: []
+    steps:
+      - Identify audience, the change, why it happens, and what people must do.
+      - Lead with the key news and the date it takes effect.
+      - Explain reasons and impact honestly; answer likely questions.
+      - Give clear next steps and where to ask questions.
+    output: The message, plus an optional FAQ.
+    checks: ["Action items and dates are explicit."]
+    mistakes: ["Burying the news in the last paragraph."]
+
+  - name: business-plan
+    desc: Writes business plans with problem, solution, market, business model, competition, go-to-market, operations, team and financials. Use for startups, loans and new ventures.
+    triggers: [business plan, startup plan, plan for my business, investor plan]
+    ask: "Write a business plan for a mobile car-wash service in Lahore."
+    effort: high
+    tier: T5
+    tools: [web_search, web_fetch, code_exec, artifact_create]
+    steps:
+      - Define the business concept, customers and value proposition.
+      - Research the market and competitors with sources.
+      - Describe the business model, pricing and go-to-market.
+      - Build simple 3-year financial projections with clear assumptions (in code or a spreadsheet).
+      - Identify risks and mitigations; write an executive summary last.
+    output: Business plan document and a financial model.
+    checks: ["Financial assumptions are listed and arithmetic checked."]
+    mistakes: ["Hockey-stick revenue without drivers."]
+
+  - name: pitch-deck-content
+    desc: Writes the content and storyline for startup pitch decks (problem, solution, market, traction, model, team, ask). Use for fundraising decks and demo days.
+    triggers: [pitch deck, investor deck, fundraising slides, demo day]
+    ask: "Write the slide-by-slide content for our seed pitch deck."
+    effort: high
+    tier: T3
+    steps:
+      - Identify the stage, the ask and the investor audience.
+      - Write one headline per slide that states a claim.
+      - Support each slide with the strongest evidence (traction, data, quotes).
+      - Keep 10 to 14 slides in a logical story.
+      - Hand off to pptx-presentation to build the file if requested.
+    output: Slide-by-slide outline with headlines, bullets and visuals ideas.
+    checks: ["Every claim has evidence or is labeled as a goal."]
+    mistakes: ["Leading with technology instead of the customer problem."]
+
+  - name: okr-planning
+    desc: Writes objectives and key results that are ambitious, measurable and aligned. Use for quarterly planning for teams or personal goals.
+    triggers: [OKR, objectives and key results, quarterly goals, team goals, Q1, support team goals, quarter objectives]
+    ask: "Write Q1 OKRs for our customer support team."
+    tools: []
+    steps:
+      - Write 2 to 4 objectives that are qualitative and motivating.
+      - Write 2 to 4 key results per objective that are measurable outcomes (not tasks).
+      - Set baselines and targets with dates.
+      - Check alignment with company goals and remove overlaps.
+    output: OKR table with baselines, targets and owners.
+    checks: ["Every key result is a measurable outcome with a number."]
+    mistakes: ["Key results that are task lists."]
+
+  - name: project-plan
+    desc: Creates project plans with scope, milestones, tasks, owners, timeline, dependencies, risks and communication. Use for any project that needs coordination.
+    triggers: [project plan, timeline, milestones, gantt, project schedule]
+    ask: "Create a project plan to launch our website in 8 weeks."
+    tools: [artifact_create, todo_write]
+    steps:
+      - Define goals, scope (in and out) and success criteria.
+      - Break work into milestones and tasks with owners and estimates.
+      - Map dependencies and find the critical path.
+      - Add risks with mitigations and a communication plan.
+      - Present as a table or timeline.
+    output: Project plan with timeline, task table and risk list.
+    checks: ["Critical path identified.", "Every task has an owner."]
+    mistakes: ["No buffer for risky tasks."]
+
+  - name: risk-register
+    desc: Builds a risk register with likelihood, impact, owners, mitigations and triggers. Use for projects, compliance, launches and operations planning.
+    triggers: [risk register, risk assessment, what could go wrong, risk matrix]
+    ask: "Create a risk register for our product launch."
+    tools: [artifact_create]
+    steps:
+      - Brainstorm risks across categories (technical, people, legal, financial, external).
+      - Rate likelihood and impact (1 to 5) and compute scores.
+      - Assign owners, mitigations and early warning triggers.
+      - Sort by score and highlight the top 5.
+    output: Risk register table.
+    checks: ["Each top risk has an owner and a trigger."]
+    mistakes: ["Vague risks like 'delays' without cause."]
+
+  - name: swot-analysis
+    desc: Produces a SWOT analysis (strengths, weaknesses, opportunities, threats) with evidence and strategic implications. Use for strategy, business plans and competitive reviews.
+    triggers: [SWOT, strengths weaknesses, opportunities threats, strategic analysis]
+    ask: "Do a SWOT analysis for a small bakery opening a second location."
+    tools: [web_search]
+    steps:
+      - List internal strengths and weaknesses with evidence.
+      - List external opportunities and threats with sources.
+      - Derive strategies (use strengths for opportunities, fix weaknesses, defend threats).
+      - Prioritize the top 3 actions.
+    output: SWOT grid plus prioritized strategies.
+    checks: ["Internal and external factors are not mixed up."]
+    mistakes: ["Lists without implications."]
+
+  - name: pricing-strategy
+    desc: Designs pricing (models, tiers, price points, discounts) based on value, costs and competitors. Use for new products, price changes and SaaS plans.
+    triggers: [pricing, how much to charge, pricing tiers, subscription price, price increase]
+    ask: "How should we price our AI writing tool for freelancers and teams?"
+    effort: high
+    tier: T3
+    tools: [web_search, code_exec]
+    steps:
+      - Identify customer segments, value delivered and willingness to pay signals.
+      - Compute cost floor (unit costs, margins).
+      - Benchmark competitor prices with dates.
+      - Propose a model and tiers with clear upgrade reasons; test scenarios in code.
+      - Plan experiments to validate.
+    output: Pricing proposal with tiers, rationale, margins and test plan.
+    checks: ["Margins computed for each tier."]
+    mistakes: ["Pricing only by cost-plus."]
+
+  - name: go-to-market
+    desc: Plans go-to-market (target segment, positioning, channels, launch plan, metrics) for a product or feature. Use for launches and growth planning.
+    triggers: [go-to-market, GTM, launch plan, marketing plan, customer acquisition]
+    ask: "Create a go-to-market plan for our B2B scheduling app."
+    effort: high
+    tier: T3
+    steps:
+      - Choose the initial segment and their main pain.
+      - Write positioning (for whom, problem, why us, proof).
+      - Pick 2 to 3 channels with reasons and cost estimates.
+      - Plan the launch timeline and assets.
+      - Define success metrics and early signals.
+    output: GTM plan document.
+    checks: ["A single initial segment is chosen."]
+    mistakes: ["Targeting everyone."]
+
+  - name: product-requirements-doc
+    desc: Writes product requirements documents (problem, users, goals, requirements, user flows, metrics, scope) for product and engineering teams. Use for new features and products.
+    triggers: [PRD, product requirements, feature spec, product spec]
+    ask: "Write a PRD for adding team workspaces to our app."
+    effort: high
+    tier: T3
+    tools: [artifact_create]
+    steps:
+      - State the problem with evidence and the target users.
+      - Define goals, non-goals and success metrics.
+      - Describe user stories, flows and requirements by priority.
+      - List edge cases, dependencies, risks and open questions.
+      - Add a release plan.
+    output: PRD document.
+    checks: ["Non-goals are listed.", "Metrics have targets."]
+    mistakes: ["Describing solutions before the problem is clear."]
+
+  - name: user-stories
+    desc: Writes user stories with acceptance criteria and splits large stories into small deliverable ones. Use for agile backlogs and sprint planning.
+    triggers: [user stories, acceptance criteria, backlog, as a user I want, sprint tickets]
+    ask: "Write user stories with acceptance criteria for password reset."
+    effort: low
+    tools: []
+    steps:
+      - Write stories as "As a role, I want action, so that benefit."
+      - Add acceptance criteria in Given, When, Then form.
+      - Split big stories by workflow steps, data variations or rules.
+      - Check each story is independent, small and testable.
+    output: Story list with acceptance criteria.
+    checks: ["Each story has testable acceptance criteria."]
+    mistakes: ["Technical tasks written as user stories."]
+
+  - name: customer-persona
+    desc: Creates evidence-based customer personas with goals, pains, behaviors and quotes. Use for marketing, product design and sales targeting.
+    triggers: [persona, customer profile, target customer, ideal customer, buyer persona]
+    ask: "Create two customer personas for a meal-planning app."
+    effort: low
+    steps:
+      - Base personas on available data (interviews, surveys, analytics); note assumptions.
+      - Describe goals, pains, behaviors, channels and objections.
+      - Add a realistic quote and a day-in-the-life summary.
+      - State how each persona changes product or marketing decisions.
+    output: Persona cards.
+    checks: ["Assumptions are labeled as assumptions."]
+    mistakes: ["Stereotypes instead of evidence."]
+
+  - name: negotiation-prep
+    desc: Prepares for negotiations (salary, contracts, purchases) with goals, BATNA, ranges, arguments and scripts. Use before important negotiations.
+    triggers: [negotiate, negotiation, salary negotiation, counter offer, BATNA]
+    ask: "Help me prepare to negotiate my salary offer."
+    tools: [web_search]
+    steps:
+      - Define goals, walk-away point and best alternative (BATNA).
+      - Research market ranges with sources.
+      - Prepare arguments based on value and evidence.
+      - Plan opening, concessions and responses to likely objections.
+      - Write a short script and a follow-up email.
+    output: Negotiation brief and scripts.
+    checks: ["Market data is sourced and dated."]
+    mistakes: ["Revealing the walk-away point first."]
+
+  - name: meeting-agenda
+    desc: Creates focused meeting agendas with goals, timed items, owners and pre-reading. Use before meetings to make them shorter and more productive.
+    triggers: [meeting agenda, agenda for, plan a meeting, workshop agenda]
+    ask: "Create an agenda for a 45-minute project kickoff."
+    effort: low
+    tier: T1
+    tools: []
+    steps:
+      - Define the meeting goal and decisions needed.
+      - List items with owners and time boxes that fit the duration.
+      - Put decisions early; leave time for actions.
+      - Add pre-reading and attendee roles.
+    output: Agenda with timings.
+    checks: ["Time boxes add up to the meeting length."]
+    mistakes: ["Agendas with no decisions."]
+
+  - name: stakeholder-update
+    desc: Writes concise stakeholder or status updates with progress, metrics, risks, decisions needed and next steps. Use for weekly updates, investor updates and project reports.
+    triggers: [status update, stakeholder update, weekly report, investor update, progress report]
+    ask: "Write this week's status update for our project sponsors."
+    effort: low
+    tools: []
+    steps:
+      - Start with overall status (on track, at risk, off track) and why.
+      - List progress against goals with numbers.
+      - List risks and blockers with what help is needed.
+      - List decisions needed and next steps with dates.
+    output: Update in a consistent template.
+    checks: ["Decisions needed are explicit."]
+    mistakes: ["Hiding bad news."]
+
+  - name: process-mapping
+    desc: Maps and improves business processes (current state, pain points, future state, owners, metrics). Use for operations improvement and automation planning.
+    triggers: [process map, workflow improvement, how our process works, streamline process, automate process]
+    ask: "Map our customer onboarding process and suggest improvements."
+    tools: [diagram_render, artifact_create]
+    steps:
+      - Document the current process steps, roles, systems and handoffs.
+      - Draw the map and mark delays, rework and errors.
+      - Measure or estimate time and cost per step.
+      - Design the future state (remove, simplify, automate) and expected gains.
+    output: Current and future maps, pain points and improvement list.
+    checks: ["Each improvement has an expected impact."]
+    mistakes: ["Automating a broken process without simplifying it."]

@@ -65,6 +65,21 @@ async def list_prompts():
     return {"version": APP_VERSION, "templates": prompts.catalog()}
 
 
+@router.get("/v1/prompts")
+async def list_prompts_v1():
+    """specs/contracts/14 /v1/prompts: shipped templates with role, layer, placeholders and version (sha256 of the file)."""
+    import hashlib
+    import re
+    out = []
+    for t in prompts.catalog():
+        raw = (prompts.PROMPTS_DIR / f"{t['id']}.md").read_bytes()
+        header = re.match(rb"\s*<!--(.*?)-->", raw, re.S)
+        layer = re.search(r"Layer:\s*([^|]+)", header.group(1).decode("utf-8", "replace")) if header else None
+        out.append({"name": t["id"], "role": t["role"], "layer": layer.group(1).strip() if layer else "",
+                    "placeholders": sorted(prompts.placeholders(t["id"])), "version": hashlib.sha256(raw).hexdigest(), "text": t["content"]})
+    return out
+
+
 @router.post("/api/providers/refresh")
 async def refresh_providers():
     if config.AUTH_REQUIRED:
