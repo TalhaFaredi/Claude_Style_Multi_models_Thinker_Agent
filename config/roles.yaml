@@ -53,3 +53,11 @@ provider_defaults:
   tool_roles_use_exacto: true
   sort_utility_by: price
   sort_interactive_t1_by: throughput
+
+# specs/22 section 4: the ladder's cold-start solver order and specialists (router stats replace the order per cluster).
+solver_order:
+  default: [deepseek/deepseek-v4.1-flash-1017, xiaomi/mimo-v2.6-pro, z-ai/glm-5.3]
+  math: [deepseek/deepseek-v4.1-flash-1017, xiaomi/mimo-v2.6-pro, z-ai/glm-5.3]
+specialist:
+  max: [openai/gpt-6.1-sol, anthropic/claude-sonnet-5.5]
+  open: [moonshotai/kimi-k3.1-pro, deepseek/deepseek-v4-pro-0813]

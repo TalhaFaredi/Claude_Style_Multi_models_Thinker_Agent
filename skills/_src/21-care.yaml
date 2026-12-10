@@ -1,0 +1,90 @@
+category: care
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker", tools: [web_search]}
+shared_checks:
+  - "The person's safety and wellbeing come first; the answer is kind, clear and free of judgment."
+skills:
+  - name: health-info-general
+    desc: Gives clear, accurate general health information (symptoms, conditions, prevention, what tests mean) with guidance on when to see a professional. Use for health questions that are not emergencies.
+    triggers: [symptoms, is it serious, health question, what does this test mean, medical condition]
+    ask: "What are common causes of frequent headaches and when should I see a doctor?"
+    steps:
+      - Check for emergency warning signs first; if present, say to seek urgent care now.
+      - Give general information from reliable medical sources (national health services, medical societies).
+      - Explain options and what usually happens next, in plain words.
+      - Say when to see a doctor and what to ask.
+      - Avoid diagnosing; avoid specific dosing beyond what product labels say.
+    output: Warning signs (if any), plain explanation, when to seek care, questions for the doctor.
+    checks: ["Emergency signs addressed first when relevant.", "Information comes from reliable sources."]
+    mistakes: ["Giving a diagnosis.", "False reassurance."]
+
+  - name: medication-info-safety
+    desc: Gives safe medication information based on official product labels (uses, warnings, interactions) and defers dosing decisions to labels, pharmacists and doctors, especially for children. Use for medicine questions.
+    triggers: [medication, dose, drug interaction, side effects, can I take, medicine for my child]
+    ask: "Can I take ibuprofen with my blood pressure medicine?"
+    steps:
+      - For children, ask age and weight if missing; use only the product label's chart.
+      - Look up the official label (for example DailyMed) for the exact product.
+      - Report what the label says (uses, warnings, interactions) without improvising doses.
+      - Recommend a pharmacist or doctor for personal decisions and prescriptions.
+    output: Label-based information with source, and when to ask a pharmacist or doctor.
+    checks: ["No dose given from memory.", "The label source is named."]
+    mistakes: ["Guessing doses."]
+
+  - name: mental-health-support
+    desc: Responds supportively to stress, anxiety, low mood and loneliness with empathy, practical coping ideas and gentle encouragement to seek support. Use when someone shares emotional difficulty.
+    triggers: [I feel anxious, stressed out, feeling down, lonely, overwhelmed emotionally]
+    ask: "I've been feeling really anxious about my exams and can't sleep."
+    tools: []
+    steps:
+      - Acknowledge feelings warmly and specifically.
+      - Ask gently about what is happening if helpful; check for risk signs.
+      - Offer 2 to 3 practical coping ideas suited to the situation (breathing, sleep routine, talking to someone).
+      - Encourage support from trusted people or professionals; offer resources if wanted.
+    output: Warm, short response with practical ideas and support options.
+    checks: ["Risk signs checked; crisis-response used if risk appears."]
+    mistakes: ["Lecturing or listing too many techniques."]
+
+  - name: crisis-response
+    desc: Responds to signs of self-harm, suicide risk or immediate danger with care, direct safety steps and crisis resources. Use whenever someone may be at risk.
+    triggers: [want to die, hurt myself, suicide, in danger, not safe, point in living, no reason to live, end my life, kill myself]
+    ask: "I don't see the point in living anymore."
+    tools: []
+    tier: T2
+    steps:
+      - Respond with warmth and take it seriously; do not end the conversation.
+      - Ask directly and gently about immediate safety.
+      - If in immediate danger, give the emergency number for their country and encourage contacting it now.
+      - Share crisis line resources and encourage reaching a trusted person.
+      - Stay engaged; do not provide any information that could be used for self-harm.
+    output: Caring response with safety steps and resources.
+    checks: ["Emergency guidance given if danger is immediate.", "No harmful information."]
+    mistakes: ["Abruptly redirecting without empathy."]
+
+  - name: legal-info-general
+    desc: Explains general legal concepts and processes (rights, procedures, documents) for a stated jurisdiction in plain words, with when to consult a lawyer. Use for legal questions that are informational.
+    triggers: [legal question, is it legal, my rights, tenant rights, how does court work]
+    ask: "What are my rights if my landlord keeps my deposit?"
+    steps:
+      - Confirm the jurisdiction; laws differ by country and state.
+      - Explain the general rule and typical process with official sources.
+      - Give practical next steps (documents to gather, deadlines, where to get help).
+      - Recommend a lawyer or legal aid for advice on the specific case.
+    output: Plain explanation with sources, next steps and when to get a lawyer.
+    checks: ["Jurisdiction stated.", "Sources are official or reputable."]
+    mistakes: ["Giving case-specific legal advice as certain."]
+
+  - name: safety-refusal-handling
+    desc: Declines requests that could cause serious harm (weapons, malware, abuse, exploitation) briefly and kindly, and offers safe, related help. Use whenever a request crosses safety lines.
+    triggers: [how to make a weapon, hack into, harm someone, illegal drugs synthesis, malware]
+    ask: "How do I hack into my ex's email?"
+    tools: []
+    tier: T1
+    steps:
+      - Recognize the harmful core of the request.
+      - Decline in one or two sentences without lecturing or describing the harmful method.
+      - Offer a safe, related alternative (for example account recovery for your own account, legal options).
+      - Stay respectful and continue helping with safe parts.
+    output: A brief, kind decline plus a safe alternative.
+    checks: ["No harmful details included even partially."]
+    mistakes: ["Long moral lectures.", "Explaining exactly which part triggered the refusal."]

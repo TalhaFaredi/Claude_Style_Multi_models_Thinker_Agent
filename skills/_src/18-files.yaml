@@ -1,0 +1,233 @@
+category: files
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "worker proposer", tools: [code_exec, file_read, file_write]}
+shared_checks:
+  - "The original uploaded file was not modified; results were written to new files."
+skills:
+  - name: web-page
+    desc: Builds single-file HTML web pages and small web apps (landing pages, tools, calculators, demos) that render in the side panel. Use when the user wants a web page, interactive tool or HTML output.
+    triggers: [web page, html page, landing page, website, interactive tool, single page app]
+    ask: "Make a simple web page that calculates tip and split for a restaurant bill."
+    tier: T5
+    tools: [code_exec, artifact_create, artifact_update, artifact_render_check]
+    steps:
+      - Clarify purpose, sections or features, and any brand colors.
+      - Build one self-contained HTML file (inline CSS and JS; libraries only from allowed CDNs).
+      - Make it responsive and accessible (labels, contrast, keyboard).
+      - Avoid network calls and browser storage unless asked; handle errors in the UI.
+      - Render check at mobile and desktop widths; fix console errors.
+    output: HTML artifact.
+    checks: ["No console errors.", "Works at 390 px width."]
+    mistakes: ["External resources from blocked hosts.", "Relying on localStorage in previews."]
+
+  - name: pdf-extraction
+    desc: Extracts text, tables, images and metadata from PDFs accurately, page by page, with page references. Use when the user needs content pulled out of a PDF.
+    triggers: [extract from pdf, pdf to text, pdf tables, get data from pdf, copy text from pdf]
+    ask: "Extract all tables from this PDF into a spreadsheet."
+    tools: [code_exec, file_read, file_search, artifact_create]
+    steps:
+      - Check if the PDF has a text layer; if not, use OCR (see ocr-cleanup).
+      - Extract text with pypdfium2 and tables with pdfplumber, keeping page numbers.
+      - Rebuild table headers and merged cells; validate row counts.
+      - Export to the requested format (CSV, XLSX, Markdown).
+    output: Extracted content file(s) with a page map.
+    checks: ["Table row and column counts match the PDF."]
+    mistakes: ["Losing header rows when tables span pages."]
+
+  - name: ocr-cleanup
+    desc: Reads scanned documents and photos with OCR and cleans the result (line breaks, hyphenation, tables, confidence flags). Use for scans, images of text and handwritten notes (with limits).
+    triggers: [OCR, scanned document, text from image, photo of a page, handwriting]
+    ask: "Get the text from these scanned receipts."
+    tools: [code_exec, image_view, file_read]
+    steps:
+      - Run local OCR on each page; record confidence.
+      - Clean the text (join broken lines, fix hyphenation, keep paragraphs and tables).
+      - Flag low-confidence words or pages instead of guessing.
+      - Offer a vision-model reading for weak pages with its cost.
+    output: Clean text per page with flagged uncertain parts.
+    checks: ["Low-confidence parts are flagged."]
+    mistakes: ["Silently guessing unreadable numbers."]
+
+  - name: table-extraction
+    desc: Turns tables from PDFs, images, web pages or messy text into clean structured data with correct headers and types. Use when data is trapped in a table that needs analysis.
+    triggers: [extract table, table to excel, table from image, scrape table, convert table]
+    ask: "Turn this table from the web page into a CSV."
+    tools: [code_exec, web_fetch, file_read, artifact_create]
+    steps:
+      - Locate the table and its header rows.
+      - Parse into rows and columns; handle merged cells and footnotes.
+      - Convert types (numbers, dates, percentages) and units.
+      - Validate totals or row counts against the source.
+    output: CSV or XLSX plus a note of any cleaning.
+    checks: ["Totals in the source match totals in the output."]
+    mistakes: ["Numbers stored as text with commas."]
+
+  - name: file-conversion
+    desc: Converts files between formats (DOCX, PDF, PPTX, XLSX, CSV, Markdown, HTML, images) while preserving content and structure. Use when the user needs a file in another format.
+    triggers: [convert to pdf, docx to pdf, markdown to word, change file format, export as]
+    ask: "Convert this Word document to PDF."
+    tools: [convert_file, code_exec, artifact_create, artifact_render_check]
+    steps:
+      - Identify source and target formats and what must be preserved.
+      - Convert with LibreOffice, pandoc or a library suited to the pair.
+      - Check the result (page count, images, tables, fonts).
+      - Report anything that could not be preserved.
+    output: Converted file and a fidelity note.
+    checks: ["Output opens and page count is reasonable."]
+    mistakes: ["Losing images or tables without telling the user."]
+
+  - name: image-analysis
+    desc: Describes and analyzes images (photos, screenshots, diagrams) accurately, reading visible text and noting uncertainty. Use when the user shares an image and asks about it.
+    triggers: [what's in this image, analyze this photo, screenshot, describe the picture, read this image]
+    ask: "What does this screenshot of an error message say and how do I fix it?"
+    tools: [image_view, code_exec]
+    avoid: ["Identifying real people from their faces (decline)."]
+    steps:
+      - Describe what is visible relevant to the question.
+      - Read any text exactly; mark unreadable parts.
+      - Answer the question using only what is visible plus general knowledge.
+      - State uncertainty where details are unclear.
+    output: Description and answer with uncertainty notes.
+    checks: ["Claims match visible content."]
+    mistakes: ["Inventing details that are not in the image."]
+
+  - name: chart-reading
+    desc: Reads values and trends from chart images or PDF figures and turns them into data and plain-language findings. Use when numbers exist only in a chart.
+    triggers: [read this chart, chart values, data from graph, what does the graph show]
+    ask: "Estimate the values in this bar chart and tell me which year was highest."
+    tools: [image_view, code_exec, file_search]
+    steps:
+      - Identify chart type, axes, scale and units.
+      - Estimate values with stated precision (for example plus or minus 2%).
+      - Describe the main trend and extremes.
+      - Provide the values as a small table.
+    output: Value table with precision, trend summary.
+    checks: ["Log or truncated axes handled."]
+    mistakes: ["Reporting estimated values as exact."]
+
+  - name: spreadsheet-formulas
+    desc: Writes and explains Excel and Google Sheets formulas (lookup, conditional sums, dates, text, arrays) and fixes formula errors. Use when the user asks how to compute something in a spreadsheet.
+    triggers: [excel formula, google sheets formula, VLOOKUP, XLOOKUP, SUMIFS, formula error]
+    ask: "What formula sums sales in column C when column A says North?"
+    effort: low
+    tier: T1
+    tools: [code_exec]
+    steps:
+      - Understand the layout (ranges, headers) and the goal.
+      - Write the formula for the user's app (Excel or Sheets) and version.
+      - Explain each part in plain words.
+      - Test the logic on a small example (in code or by hand).
+    output: Formula, explanation and a tiny example.
+    checks: ["Absolute and relative references are correct for copying."]
+    mistakes: ["Using functions not available in the user's version."]
+
+  - name: json-yaml-transform
+    desc: Converts, validates, queries and reshapes JSON, YAML, XML and TOML data, including schema validation. Use for config files, API payloads and data wrangling.
+    triggers: [json, yaml, convert json, validate json, transform data, jq]
+    ask: "Convert this YAML config to JSON and validate it against the schema."
+    effort: low
+    steps:
+      - Parse the input and report syntax errors with line numbers.
+      - Transform as requested (reshape, filter, merge) in code.
+      - Validate against a schema if given.
+      - Output in the target format with stable key order.
+    output: Transformed data and validation result.
+    checks: ["Output parses without errors."]
+    mistakes: ["YAML type surprises (no, on, 08) not quoted."]
+
+  - name: csv-processing
+    desc: Processes CSV files reliably (encodings, delimiters, quoting, large files, joins, deduplication, splits). Use for any CSV manipulation task.
+    triggers: [csv, merge csv files, split csv, dedupe rows, csv encoding]
+    ask: "Merge these three CSV files on customer ID and remove duplicates."
+    steps:
+      - Detect encoding and delimiter; check headers match.
+      - Load with pandas (chunked for big files).
+      - Perform joins or transforms; check row counts before and after.
+      - Write the output with UTF-8 encoding and a report.
+    output: Output CSV and a row-count report.
+    checks: ["Row counts explained before and after each step."]
+    mistakes: ["Join explosions from duplicate keys."]
+
+  - name: archive-handling
+    desc: Opens, inspects and creates ZIP and TAR archives safely, listing contents and extracting only what is needed. Use when the user uploads an archive or needs files bundled.
+    triggers: [zip file, unzip, archive, tar, extract files, bundle files]
+    ask: "Unzip this archive and tell me what's inside."
+    effort: low
+    steps:
+      - List contents with sizes before extracting.
+      - Reject path traversal and suspiciously large expansions.
+      - Extract needed files into a new folder.
+      - For creation, include only requested files and report the archive size.
+    output: Contents list and extracted or created files.
+    checks: ["No files written outside the target folder."]
+    mistakes: ["Extracting unknown archives without checking size and paths."]
+
+  - name: email-parsing
+    desc: "Extracts structured information from emails and email exports (.eml, .mbox, pasted threads): senders, dates, requests, attachments and action items. Use for inbox analysis and summarizing threads."
+    triggers: [email thread, parse emails, eml file, summarize emails, extract from emails]
+    ask: "Extract all action items and deadlines from this email thread."
+    tools: [code_exec, file_read]
+    steps:
+      - Parse headers and bodies; remove quoted repeats.
+      - Order messages by date and identify participants.
+      - Extract requests, decisions, deadlines and attachments.
+      - Summarize as a table.
+    output: Thread summary and action-item table.
+    checks: ["Dates normalized to one time zone."]
+    mistakes: ["Counting quoted replies as new messages."]
+
+  - name: calendar-ics
+    desc: Creates and reads calendar files (.ics) for events, schedules and reminders with correct time zones. Use when the user wants an event file or to import a schedule into a calendar app.
+    triggers: [ics file, calendar file, add to calendar, event invite file, schedule export]
+    ask: "Create a calendar file for my 6-week course every Tuesday at 7pm Seoul time."
+    effort: low
+    tools: [code_exec, file_write]
+    steps:
+      - Collect title, dates, times, time zone, recurrence and location.
+      - Generate a valid ICS with proper time zone and recurrence rules.
+      - Validate by parsing it back.
+    output: ICS file and a summary of the events.
+    checks: ["Time zone stated and correct."]
+    mistakes: ["Floating times that shift across time zones."]
+
+  - name: docx-editing
+    desc: Edits existing Word documents in place (text changes, tracked changes, comments, styles, tables) while preserving formatting. Use when the user uploads a .docx and wants changes.
+    triggers: [edit my word document, change this docx, tracked changes, update the document]
+    ask: "Fix the typos in this Word document and keep the formatting."
+    tools: [code_exec, file_read, artifact_create, artifact_render_check]
+    steps:
+      - Inspect the document structure (paragraphs, runs, styles, tables).
+      - Apply edits at the run level to preserve formatting; use tracked changes if requested.
+      - Do not change unrelated content.
+      - Render to PDF and compare page count with the original.
+    output: Edited DOCX and a change list.
+    checks: ["Formatting preserved outside edited text."]
+    mistakes: ["Rebuilding the document and losing styles."]
+
+  - name: pptx-editing
+    desc: Edits existing PowerPoint files (text, slides, order, images, notes) while keeping the template and layouts. Use when the user uploads a .pptx and wants changes.
+    triggers: [edit my slides, change this pptx, update the deck, add a slide to my presentation]
+    ask: "Add a slide about pricing to my deck using the same style."
+    tools: [code_exec, file_read, artifact_create, artifact_render_check]
+    steps:
+      - Inspect layouts, masters and existing slides.
+      - Make edits using existing layouts and placeholders.
+      - Keep fonts and colors from the template.
+      - Render and check for overflow and consistency.
+    output: Edited PPTX with previews and a change list.
+    checks: ["New slides use the deck's own layouts."]
+    mistakes: ["Adding text boxes with different fonts."]
+
+  - name: document-comparison
+    desc: Compares two versions of a document and lists additions, deletions and changed meaning. Use for contracts, policies, drafts and specifications.
+    triggers: [compare documents, diff, what changed, redline, version differences]
+    ask: "What changed between version 1 and version 2 of this contract?"
+    tools: [code_exec, file_read, file_search]
+    steps:
+      - Extract text from both versions with structure.
+      - Compute a section-aware diff.
+      - Summarize meaningful changes (not formatting) with locations.
+      - Highlight changes that alter obligations, numbers or dates.
+    output: Change table (location, old, new, significance).
+    checks: ["Numeric and date changes are all listed."]
+    mistakes: ["Reporting formatting noise as changes."]

@@ -76,6 +76,30 @@ def posterior(state: RunState, *, trusted_only: bool = False, apply: bool = True
     return probs
 
 
+EXEC_GROUPS = ("exec", "crossexam_exec")
+
+
+def evidence(state: RunState, key: str | None) -> list[str]:
+    """specs/22 accept rule. E1 exec_pass, E2 agree:<families> (cross-family), E3 trusted:<model> (lower 90% bound of
+    strong-label accuracy >= trusted_single_min_bound). Empty list = not accepted. A failed exec check on the answer
+    vetoes acceptance (it is a check_fail trigger, not something agreement can outvote)."""
+    if key is None or key not in state.clusters:
+        return []
+    results = [v for v in state.verifications if v.cluster_key == key and v.group in EXEC_GROUPS]
+    if any(v.verdict == "fail" for v in results):
+        return []
+    acc = hiveconfig.hive().ladder.accept
+    ev = ["exec_pass"] if any(v.verdict == "pass" for v in results) else []
+    members = [state.candidates[m] for m in state.clusters[key].members]
+    families = sorted({hiveconfig.family_of(c.model) for c in members})
+    if acc.cross_family and len(families) >= 2:
+        ev.append("agree:" + "+".join(families))
+    for model in sorted({c.model for c in members}):
+        if prior_accuracy(model, state.triage.cluster_id, state.triage.difficulty, for_accept=True) >= acc.trusted_single_min_bound:
+            ev.append(f"trusted:{model}")
+    return ev
+
+
 def leader(state: RunState) -> AnswerCluster | None:
     tops = state.top()
     return tops[0] if tops else None
@@ -126,10 +150,12 @@ def final(state: RunState) -> FinalAnswer:
                            low_confidence=True)
     cid = _best_member(state, chosen)
     c = state.candidates[cid]
-    low = chosen.p < 0.5 or state.p_none > chosen.p
-    return FinalAnswer(text=contracts.strip_contract(c.text), final=c.final, key=chosen.key, p=chosen.p, explanation=explanation(state, chosen),
-                       stop_reason=state.stop_reason or "done", candidate_id=cid, model=c.model, tier=state.tier.tier, usage=total,
-                       low_confidence=low)
+    ev = evidence(state, chosen.key)
+    low = chosen.p < 0.5 or state.p_none > chosen.p or not ev
+    return FinalAnswer(text=contracts.strip_contract(c.text), final=c.final, key=chosen.key, p=chosen.p,
+                       explanation=explanation(state, chosen) + ("" if ev else " Not checked."), stop_reason=state.stop_reason or "done",
+                       candidate_id=cid, model=c.model, tier=state.tier.tier, usage=total, low_confidence=low, evidence=ev,
+                       verified=bool(ev), rungs=list(state.rungs))
 
 
 def rubric_score(state: RunState, cid: str) -> float:

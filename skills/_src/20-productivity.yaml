@@ -1,0 +1,212 @@
+category: productivity
+license: Apache-2.0
+defaults: {effort: low, tier: T1, roles: "proposer worker", tools: []}
+shared_checks:
+  - "Suggestions fit the user's stated constraints (time, money, location, preferences)."
+skills:
+  - name: brainstorming
+    desc: Generates many diverse, useful ideas, then groups and ranks them so the user can act. Use for names, project ideas, solutions, content topics and creative problem solving.
+    triggers: [brainstorm, ideas for, give me ideas, come up with, creative ideas]
+    ask: "Brainstorm 20 names for a cozy bookstore cafe."
+    steps:
+      - Restate the goal and constraints.
+      - Generate many ideas quickly from different angles (opposites, analogies, user needs, constraints removed).
+      - Remove duplicates; group into themes.
+      - Rank the top 3 to 5 against the user's criteria with one-line reasons.
+    output: Grouped idea list with top picks marked.
+    checks: ["Ideas are varied, not small variations of one idea."]
+    mistakes: ["Stopping at the first few obvious ideas."]
+
+  - name: task-prioritization
+    desc: Prioritizes a to-do list by impact, urgency, effort and deadlines into a clear order and plan. Use when the user feels overwhelmed or has too many tasks.
+    triggers: [prioritize, too many tasks, what should I do first, to-do list, overwhelmed]
+    ask: "I have 12 tasks this week. Help me decide what to do first."
+    tools: [todo_write]
+    steps:
+      - List tasks with deadlines and rough effort.
+      - Score impact and urgency (Eisenhower matrix or impact per effort).
+      - Order tasks; mark what to delegate, defer or drop.
+      - Suggest a realistic daily plan.
+    output: Prioritized list and a short daily plan.
+    checks: ["Deadlines respected in the order."]
+    mistakes: ["Everything marked high priority."]
+
+  - name: weekly-review
+    desc: Guides a weekly review (wins, open loops, calendar check, priorities for next week) to stay organized. Use for personal productivity routines.
+    triggers: [weekly review, plan my week, review my week, weekly planning]
+    ask: "Guide me through a 20-minute weekly review."
+    steps:
+      - Capture wins and lessons from the past week.
+      - List open loops and decide next actions.
+      - Check next week's calendar and deadlines.
+      - Choose top 3 priorities and block time for them.
+    output: Review checklist with the user's answers and next week's top 3.
+    checks: ["Top 3 priorities have time blocked."]
+    mistakes: ["Reviewing without deciding next actions."]
+
+  - name: goal-setting
+    desc: Turns vague wishes into specific, measurable goals with milestones, habits and obstacles planned. Use for personal, career, health and learning goals.
+    triggers: [set a goal, my goals, achieve, new year resolution, goal plan]
+    ask: "Help me set a goal to get better at public speaking this year."
+    tier: T2
+    steps:
+      - Clarify what success looks like and why it matters.
+      - Make it specific and measurable with a date.
+      - Break into milestones and weekly habits.
+      - Plan for obstacles (if this happens, then I will).
+      - Define how to track progress.
+    output: Goal statement, milestones, habits, obstacle plans, tracker.
+    checks: ["Goal is measurable with a date."]
+    mistakes: ["Goals that depend only on other people's actions."]
+
+  - name: habit-plan
+    desc: Designs small, sustainable habit plans using cues, tiny starts, tracking and recovery from missed days. Use for building or breaking habits.
+    triggers: [build a habit, habit tracker, stop procrastinating, daily routine, break a habit]
+    ask: "Help me build a habit of reading 20 minutes every day."
+    steps:
+      - Pick one habit and a tiny starting version.
+      - Attach it to an existing cue (after X, I will Y).
+      - Make it easy and visible; remove friction.
+      - Plan tracking and what to do after a missed day.
+    output: Habit plan with cue, tiny start, tracking and recovery rule.
+    checks: ["Starting version takes under 2 minutes."]
+    mistakes: ["Starting with too big a habit."]
+
+  - name: travel-itinerary
+    desc: Plans day-by-day travel itineraries with realistic timing, transport, bookings and budget. Use for trips, weekends and business travel.
+    triggers: [itinerary, trip plan, travel plan, days in, what to do in]
+    ask: "Plan 4 days in Seoul for a first-time visitor who likes food and history."
+    tier: T2
+    tools: [web_search]
+    steps:
+      - Collect dates, budget, interests, pace and constraints.
+      - Group sights by area to reduce travel time; check current opening hours and closures.
+      - Build day plans with realistic timing and meals.
+      - Add transport tips, bookings needed and costs.
+    output: Day-by-day plan with times, areas, bookings and budget.
+    checks: ["Opening days and hours checked for the travel dates."]
+    mistakes: ["Packing too many far-apart places in one day."]
+
+  - name: recipe-scaling
+    desc: Scales recipes up or down, converts units and suggests substitutions while keeping ratios right. Use for cooking and baking questions.
+    triggers: [scale recipe, double the recipe, convert cups to grams, substitute ingredient, recipe for]
+    ask: "Scale this cake recipe from 8 servings to 12 and convert to grams."
+    tools: [calculator]
+    steps:
+      - Compute the scale factor.
+      - Scale each ingredient; convert units with ingredient-specific densities.
+      - Adjust things that do not scale linearly (pan size, baking time, leavening) with notes.
+      - Suggest substitutions with ratios if asked.
+    output: Scaled ingredient list and adjusted steps.
+    checks: ["Unit conversions use ingredient-specific weights."]
+    mistakes: ["Scaling baking time linearly."]
+
+  - name: event-planning
+    desc: Plans events (parties, meetups, workshops, weddings) with timeline, budget, checklist and run-of-show. Use for organizing any gathering.
+    triggers: [plan an event, party planning, organize a meetup, event checklist]
+    ask: "Plan a 50-person community meetup for next month."
+    tier: T2
+    tools: [todo_write]
+    steps:
+      - Define purpose, audience, date, size and budget.
+      - Build a timeline of tasks backwards from the date.
+      - Create a budget table and vendor list.
+      - Write the run-of-show for the day and a contingency list.
+    output: Timeline, budget, checklist, run-of-show.
+    checks: ["Budget totals within limit."]
+    mistakes: ["No backup plan for key risks (weather, no-shows)."]
+
+  - name: decision-journal
+    desc: Records important decisions with context, options, expected outcomes and a review date to learn from results. Use for career, business and financial decisions.
+    triggers: [decision journal, record my decision, should I decide, reflect on decision]
+    ask: "Help me write a decision journal entry about accepting a job offer."
+    tier: T2
+    steps:
+      - Write the decision, date, context and options considered.
+      - State expected outcomes with probabilities.
+      - Note feelings and information gaps.
+      - Set a review date and what to check then.
+    output: Journal entry template filled in.
+    checks: ["Expected outcomes are specific."]
+    mistakes: ["Judging decisions only by outcomes later."]
+
+  - name: time-blocking
+    desc: Builds time-blocked daily or weekly schedules that protect focus time and fit energy levels. Use when the user wants to plan their day or week.
+    triggers: [time blocking, plan my day, schedule my day, focus time, daily schedule]
+    ask: "Time-block my workday from 9 to 6 with these tasks."
+    steps:
+      - List fixed commitments and tasks with estimates.
+      - Put deep work in high-energy hours; batch small tasks.
+      - Add buffers and breaks.
+      - Present as a timeline.
+    output: Time-blocked schedule.
+    checks: ["Blocks fit within the available hours with buffers."]
+    mistakes: ["No buffer between meetings."]
+
+  - name: gift-ideas
+    desc: Suggests thoughtful gift ideas matched to the person, occasion and budget, with reasons. Use for birthdays, holidays and special occasions.
+    triggers: [gift ideas, what to buy, present for, birthday gift]
+    ask: "Gift ideas under 50 dollars for my dad who likes gardening and history."
+    tools: [web_search]
+    steps:
+      - Note the person's interests, the occasion and budget.
+      - Suggest varied ideas (experience, practical, personal, consumable).
+      - Give a reason each fits.
+      - Avoid naming specific stores unless asked.
+    output: 8 to 12 ideas grouped by type with reasons and price ranges.
+    checks: ["All ideas within budget."]
+    mistakes: ["Generic gifts that ignore stated interests."]
+
+  - name: personal-budget
+    desc: Helps individuals understand their money flow, cut costs and plan savings goals with simple, kind guidance. Use for personal money planning (general information, not financial advice).
+    triggers: [save money, my spending, personal finance, savings goal, money plan]
+    ask: "I want to save 5,000 dollars in a year. How should I plan it?"
+    tier: T2
+    tools: [calculator]
+    steps:
+      - Understand income, fixed costs and current saving.
+      - Compute the monthly saving needed (Input, Step, Output).
+      - Suggest specific cuts or income ideas with amounts.
+      - Suggest a simple tracking method.
+    output: Savings plan with numbers and tracking tips.
+    checks: ["Math shown and correct."]
+    mistakes: ["Judgmental tone about spending."]
+
+  - name: journaling-prompts
+    desc: Provides journaling and reflection prompts tailored to the user's goal (gratitude, clarity, stress, growth). Use for reflection routines and self-understanding.
+    triggers: [journaling prompts, reflection questions, journal ideas, self reflection]
+    ask: "Give me journaling prompts for when I feel stuck in my career."
+    steps:
+      - Identify the goal or feeling.
+      - Offer 5 to 10 open prompts from different angles.
+      - Suggest a simple routine (time, length).
+    output: Prompt list and a routine suggestion.
+    checks: ["Prompts are open-ended."]
+    mistakes: ["Prompts that sound like therapy instructions."]
+
+  - name: packing-list
+    desc: Creates packing lists tailored to destination, weather, duration and activities. Use before trips.
+    triggers: [packing list, what to pack, pack for trip]
+    ask: "Packing list for 5 days in Tokyo in January, business plus sightseeing."
+    tools: [web_search]
+    steps:
+      - Check expected weather for the dates.
+      - List essentials, clothing by day count, activity items and documents.
+      - Add destination-specific items (adapters, cash, transit cards).
+    output: Checklist grouped by category.
+    checks: ["Weather checked for the dates."]
+    mistakes: ["Forgetting travel documents and chargers."]
+
+  - name: moving-checklist
+    desc: Creates moving and relocation checklists with a timeline (utilities, address changes, packing, paperwork). Use for home moves and relocations.
+    triggers: [moving house, relocation checklist, moving to a new city, move checklist]
+    ask: "Make a checklist for moving apartments in 6 weeks."
+    tier: T2
+    tools: [todo_write]
+    steps:
+      - Build a timeline from moving day backwards.
+      - Include utilities, address changes, contracts, packing and cleaning.
+      - Add local registration or paperwork for the destination if relevant.
+    output: Week-by-week checklist.
+    checks: ["Deadlines for notices (lease, utilities) included."]
+    mistakes: ["Leaving address changes until after the move."]

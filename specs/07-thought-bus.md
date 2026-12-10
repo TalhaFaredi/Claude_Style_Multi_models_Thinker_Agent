@@ -12,7 +12,7 @@ Research shows that when reasoning threads can see each other's progress (Group 
 
 | Channel | Redis key | Who writes | Who reads | Content |
 |---|---|---|---|---|
-| UI stream | `ev:{run_id}` | engine | API -> browser (SSE) | Everything the user sees (15-events.schema.json) |
+| UI stream | `ev:{run_id}` | engine | API -> browser (SSE) | Everything the user sees (contracts/15-events.schema.json) |
 | Thought Bus | `tb:{run_id}` | agents, verifiers, tools | engine middleware -> agents | Short structured insights |
 | Control | `ctl:{run_id}` | API (user actions), engine | engine | stop, approve plan, permission answers, clarification answers |
 

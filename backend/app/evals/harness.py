@@ -54,19 +54,42 @@ def _learn_from_labels(item: Item, detail: dict) -> None:
 
 
 async def run_one(system: str, item: Item, meter: CostMeter, *, reasoning_budget: int) -> systems.SystemResult:
-    if system.startswith("hive-open"):
+    """Systems of specs/19 and specs/22 section 3.7."""
+    if system == "ladder-open":
         return await systems.run_hive(item, meter, mode="auto", open_only=True)
-    if system == "hive-max":
+    if system == "ladder-max":
         return await systems.run_hive(item, meter, mode="auto", open_only=False)
+    if system.startswith("hive-open"):                        # the v4 crowd, kept as the ablation
+        return await systems.run_hive(item, meter, mode="auto", open_only=True, ladder=False)
+    if system == "hive-max":
+        return await systems.run_hive(item, meter, mode="auto", open_only=False, ladder=False)
     if system.startswith("hive-deep"):
         return await systems.run_hive(item, meter, mode="deep", open_only=True)
+    if system.startswith("cascade:"):
+        cheap, specialist = system.split(":", 1)[1].split(">", 1)
+        return await systems.run_cascade(cheap, specialist, item, meter, reasoning_budget=reasoning_budget)
+    if system.startswith("sc3:"):
+        return await systems.run_self_consistency(system.split(":", 1)[1], item, meter, k=3, reasoning_budget=reasoning_budget)
     if system.startswith("single:"):
         return await systems.run_single(system.split(":", 1)[1], item, meter, reasoning_budget=reasoning_budget)
     raise ValueError(f"unknown system {system}")
 
 
 async def run_eval(items: list[Item], system_names: list[str], *, out: Path, max_usd: float, concurrency: int = 4,
-                   reasoning_budget: int = 8000, per_item_usd: float = 0.6) -> dict:
+                   reasoning_budget: int = 8000, per_item_usd: float = 0.6, freeze_learning: bool = True) -> dict:
+    """freeze_learning (specs/22 3.7, default on): nothing the router learns changes during the run."""
+    snapshot = stats.snapshot_hash()
+    saved, stats.FROZEN = stats.FROZEN, freeze_learning or stats.FROZEN
+    try:
+        result = await _run_eval(items, system_names, out=out, max_usd=max_usd, concurrency=concurrency,
+                                 reasoning_budget=reasoning_budget, per_item_usd=per_item_usd)
+    finally:
+        stats.FROZEN = saved
+    return {**result, "arm_stats_hash": snapshot, "learning_frozen": freeze_learning}
+
+
+async def _run_eval(items: list[Item], system_names: list[str], *, out: Path, max_usd: float, concurrency: int,
+                    reasoning_budget: int, per_item_usd: float) -> dict:
     """Runs every (system, item) pair not yet in `out`, until max_usd is reached. Returns a short status."""
     meter = CostMeter(budget=max_usd)
     finished = done_pairs(out)
@@ -92,7 +115,7 @@ async def run_eval(items: list[Item], system_names: list[str], *, out: Path, max
                 res, error = systems.SystemResult(None, item_meter.usd, time.monotonic() - t0, item_meter.calls, item_meter.out_tokens), str(e)[:200]
             meter.add(f"eval:{system}", item_meter.usd, item_meter.in_tokens, item_meter.out_tokens, estimated=bool(item_meter.estimated_calls))
             ok = correct(res.final, item.answer, item.answer_type)
-            if system.startswith("hive") and error is None:
+            if (system.startswith("hive") or system.startswith("ladder")) and error is None and not stats.FROZEN:
                 _learn_from_labels(item, res.detail)
             row = {"system": system, "item": item.id, "suite": item.suite, "split": item.split, "gold": item.answer, "pred": res.final,
                    "correct": ok, "usd": round(res.usd, 6), "seconds": round(res.seconds, 1), "calls": res.calls, "tokens_out": res.tokens_out,

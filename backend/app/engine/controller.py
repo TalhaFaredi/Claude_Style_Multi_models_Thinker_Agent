@@ -14,7 +14,7 @@ from app import llm
 from app.core import db, hiveconfig
 from app.core.costmeter import BudgetExceeded
 from app.core.tokens import estimate_tokens
-from app.engine import deliberation, readout, stopping, tiers, triage, voc
+from app.engine import deliberation, ladder, readout, stopping, tiers, triage, voc
 from app.engine.proposer import propose
 from app.engine.run import HiveRun
 from app.engine.state import SHORT_TYPES, Arm, Candidate, FinalAnswer, RunState, VerifierResult
@@ -49,7 +49,20 @@ def _team(run: HiveRun, state: RunState, input_tokens: int, exclude: set[str] = 
     else:
         team = coverage.select_team(models, cluster=tri.cluster_id, domain=tri.domain, V=tier.value_usd, k_max=tier.k_max,
                                     sandbox_ok=run.sandbox_ok)
-    return [a for a in team if a.key not in exclude]
+    team = [a for a in team if a.key not in exclude and a.model not in run.failed_models]
+    if tri.domain == "math" and tri.answer_type in SHORT_TYPES:
+        # specs/22 section 4: the open specialist leaves the first wave of proposers for short math answers.
+        late = set(hiveconfig.ladder_roles()["specialist"].get("open") or [])
+        team = [a for a in team if a.model not in late] + [a for a in team if a.model in late]
+    return team
+
+
+def _set_tier(state: RunState, run: HiveRun, name: str, reason: str) -> None:
+    t = hiveconfig.hive().tier(name)
+    state.tier = state.tier.model_copy(update={
+        "tier": name, "k_max": t.k_max, "first_wave": t.first_wave, "tau": t.tau, "max_latency_s": t.max_latency_s,
+        "max_cost_usd": min(t.max_cost_usd, run.spent() + run.remaining_budget()), "allow_cross_exam": bool(t.cross_exam),
+        "max_rounds": t.max_rounds, "allow_escalation": bool(t.referee), "reason": reason})
 
 
 def _escalate(state: RunState, run: HiveRun) -> bool:
@@ -66,6 +79,8 @@ def _escalate(state: RunState, run: HiveRun) -> bool:
 
 
 def _log_decision(run: HiveRun, state: RunState, action: voc.Action, p_before: float, cost: float) -> None:
+    if stats.FROZEN:
+        return
     db.run("INSERT INTO engine_decisions(ts,run_id,tier,domain,answer_type,action,detail,p_before,p_after,predicted_gain,predicted_cost,actual_cost) "
            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
            (db.now(), run.run_id, state.tier.tier, state.triage.domain, state.triage.answer_type, action.kind, voc.bucket(p_before),
@@ -92,15 +107,37 @@ async def solve(run: HiveRun) -> Outcome:
     tier = tiers.decide_tier(tri, run.mode, budget_usd=run.remaining_budget(), allow_referee=True)
     state = RunState(question=run.question, triage=tri, tier=tier)
     tokens = _input_tokens(run)
+    if ladder.applies(run, state):
+        await run.event("run.tier_selected", {"tier": "T2", "reason": f"{tri.label()}: one cheap model first, then a check",
+                                              "team": [{"model": m, "strategy": "direct"} for m in
+                                                       pool.solver_order(tri.cluster_id, tri.domain, open_only=run.open_only)[:1]]})
+        res = await ladder.solve_short(run, state, tokens, _add_candidate)
+        if res.next == "team":
+            _set_tier(state, run, "T4" if run.mode == "deep" else "T3", f"{tri.label()}: no evidence after the ladder, asking a team")
+            queue = _team(run, state, tokens, exclude={f"{c.model}|{c.strategy}" for c in state.candidates.values()})
+            state.rungs.append(f"R5:{state.tier.tier}")
+            await run.event("run.tier_selected", {"tier": state.tier.tier, "reason": state.tier.reason[:200],
+                                                  "team": [{"model": a.model, "strategy": a.strategy} for a in queue]})
+            if queue:
+                await _loop(run, state, queue, tokens)
+        state.stop_reason = state.stop_reason or ("ladder:accepted" if readout.evidence(state, getattr(readout.leader(state), "key", None))
+                                                  else "ladder:unverified")
+        return await _finish(run, state)
     queue = _team(run, state, tokens)
     if not queue:
         raise NoModels("No proposer model fits this question's budget and context.")
     await run.event("run.tier_selected", {"tier": tier.tier, "reason": tier.reason[:200],
                                           "team": [{"model": a.model, "strategy": a.strategy} for a in queue]})
     await _loop(run, state, queue, tokens)
+    return await _finish(run, state)
+
+
+async def _finish(run: HiveRun, state: RunState) -> Outcome:
+    state.elapsed_s, state.spend_usd = run.elapsed(), run.spent()
     answer = readout.final(state)
     await run.event("readout.decision", {"chosen_key": answer.key or "", "p": round(answer.p, 4), "explanation": answer.explanation[:600],
                                          "stop_reason": _stop_enum(state.stop_reason)})
+    await run.event("answer.completed", {"verified": answer.verified, "evidence": answer.evidence, "rungs": answer.rungs})
     _learn(state)
     return Outcome(answer, state)
 
@@ -113,8 +150,13 @@ async def _loop(run: HiveRun, state: RunState, queue: list[Arm], tokens: int) ->
     tasks: dict[asyncio.Task, tuple[voc.Action, float, float]] = {}
     first_tokens: dict[str, asyncio.Event] = {}
 
-    def launch(action: voc.Action) -> None:
+    def launch(action: voc.Action) -> bool:
         state.done_actions.add(action.ident)
+        cap = min(state.tier.max_cost_usd, run.spent() + run.remaining_budget())
+        if not run.reserve(action.ident, action.cost, cap):     # specs/22 3.4: in-flight work counts against the cap
+            if action.arm in queue:
+                queue.remove(action.arm)
+            return False
         if action.kind == "propose":
             arm = action.arm
             queue.remove(arm)
@@ -141,9 +183,12 @@ async def _loop(run: HiveRun, state: RunState, queue: list[Arm], tokens: int) ->
         else:
             coro = checks.judge_rubric(run, state, state.candidates[action.candidate_id])
         tasks[asyncio.create_task(coro)] = (action, state.p_top(), run.spent())
+        return True
 
+    tri = state.triage
     for arm in list(queue[: state.tier.first_wave]):
-        launch(voc.Action("propose", 0.6, 0.0, state.tier.value_usd, arm=arm))
+        cost = pool.proposal_cost(arm.model, state.tier.tier, state.tier.value_usd, tri.difficulty, tri.answer_type, tokens)
+        launch(voc.Action("propose", 0.6, cost, state.tier.value_usd, arm=arm))
 
     t_start = time.monotonic()
     while True:
@@ -159,6 +204,7 @@ async def _loop(run: HiveRun, state: RunState, queue: list[Arm], tokens: int) ->
                 break
             for t in done:
                 action, p_before, spend_before = tasks.pop(t)
+                run.release(action.ident)
                 try:
                     result = t.result()
                 except BudgetExceeded:
@@ -168,6 +214,8 @@ async def _loop(run: HiveRun, state: RunState, queue: list[Arm], tokens: int) ->
                     await run.event("status.line", {"text": f"A step failed and was skipped: {str(e)[:120]}"})
                     continue
                 _apply(state, action, result)
+                if action.kind == "propose" and isinstance(result, Candidate) and result.key is None:
+                    run.failed_models.add(result.model)     # specs/22 3.4: an empty model is not called again
                 readout.posterior(state)
                 _log_decision(run, state, action, p_before, run.spent() - spend_before)
             readout.posterior(state)
@@ -195,7 +243,8 @@ async def _loop(run: HiveRun, state: RunState, queue: list[Arm], tokens: int) ->
         actions = voc.enumerate_actions(state, queue, question=run.question, input_tokens=tokens, sandbox_ok=run.sandbox_ok,
                                         in_flight=in_flight, open_only=run.open_only, allow_frontier_referee=run.allow_frontier_referee,
                                         proposals_in_flight=n_prop_flight)
-        room = min(run.remaining_budget(), state.tier.max_cost_usd - run.spent())
+        queue[:] = [a for a in queue if a.model not in run.failed_models]
+        room = min(run.remaining_budget(), state.tier.max_cost_usd - run.spent() - sum(run.inflight.values()))
         affordable = [a for a in actions if a.cost <= room]
         best = max(affordable, key=lambda a: a.net, default=None)
         if best is not None and best.net > 0:

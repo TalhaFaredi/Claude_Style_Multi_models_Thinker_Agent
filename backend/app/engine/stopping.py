@@ -5,7 +5,7 @@ from math import comb
 
 import mpmath
 
-from app.engine.readout import model_weight, posterior
+from app.engine.readout import evidence, model_weight, posterior
 from app.engine.state import RunState
 
 
@@ -28,10 +28,12 @@ def confident(state: RunState) -> bool:
     tau = state.tier.tau
     if not state.clusters:
         return False
-    if tau <= 0:
-        return True
     probs = posterior(state, trusted_only=True, apply=False)
     lead = max(probs, key=probs.get)
+    if not evidence(state, lead):
+        return False   # specs/22 3.3: no evidence (check pass, cross-family agreement, trusted model), no stop
+    if tau <= 0:
+        return True
     if probs[lead] >= tau:
         return True
     exec_failed = any(v.cluster_key == lead and v.group in ("exec", "crossexam_exec") and v.verdict == "fail" for v in state.verifications)

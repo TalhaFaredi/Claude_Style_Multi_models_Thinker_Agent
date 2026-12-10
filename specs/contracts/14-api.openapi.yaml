@@ -309,6 +309,28 @@ paths:
         - {name: capability, in: query, schema: {type: string, enum: [tools, vision, reasoning, structured_outputs, logprobs]}}
       responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Model'}}}}}}
 
+  /v1/prompts:
+    get:
+      tags: [skills]
+      summary: Read-only catalog of shipped prompt templates (role, layer, placeholders, version, text); never includes user data
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [name, version, text]
+                  properties:
+                    name: {type: string, examples: [hive/proposer]}
+                    role: {type: string}
+                    layer: {type: string}
+                    placeholders: {type: array, items: {type: string}}
+                    version: {type: string, description: sha256 of the file}
+                    text: {type: string}
+
   /v1/skills:
     get:
       tags: [skills]

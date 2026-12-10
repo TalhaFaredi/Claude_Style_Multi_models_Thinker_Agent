@@ -438,7 +438,7 @@ async def complete(
     model: str, messages: list[dict], *, stage: str, ctx: CallContext | None = None, tools: list[dict] | None = None,
     temperature: float | None = None, max_tokens: int | None = None, thinking: str = "off", stream: bool = False,
     on_text=None, on_reasoning=None, on_reset=None, need_vision: bool = False, allow_fallback: bool = True, exclude: set[str] | None = None,
-    max_retries: int | None = None, reasoning_budget: int | None = None, session_id: str | None = None,
+    max_retries: int | None = None, reasoning_budget: int | None = None, session_id: str | None = None, retry_empty: bool = True,
 ) -> ChatResult:
     """Run one model call with budget guard, retry, fallback, metering and logging."""
     ctx = ctx or CallContext()
@@ -472,7 +472,7 @@ async def complete(
                 failed_providers.add(info.provider)
             last_err = e   # C8, second half: the next model or the other provider
             continue
-        if _reasoning_ate_the_answer(info, body, res):
+        if retry_empty and _reasoning_ate_the_answer(info, body, res):   # the HIVE ladder switches model instead (specs/22)
             # Measured live: qwen3.7-flash at "low" spent its whole allowance on reasoning and returned no text.
             # Ask once more without reasoning; a model that cannot turn reasoning off moves on to the next model.
             if info.id in _ALWAYS_REASONS:

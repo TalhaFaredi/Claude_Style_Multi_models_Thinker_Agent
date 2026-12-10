@@ -41,7 +41,8 @@ def llr(verdict: str, a: float, b: float) -> float:
 
 def record_label(verifier: str, domain: str, verdict: str, correct: bool) -> None:
     """Calibration counts from labeled runs (benchmarks): pass on a correct answer is a true positive."""
-    if verdict == "abstain":
+    from app.router import stats
+    if verdict == "abstain" or stats.FROZEN:
         return
     col = {("pass", True): "tp", ("fail", True): "fn", ("pass", False): "fp", ("fail", False): "tn"}[(verdict, correct)]
     db.run(f"INSERT INTO verifier_calibration(verifier,domain,{col},updated) VALUES(?,?,1,?) "

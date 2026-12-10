@@ -69,7 +69,7 @@ skills/
 | reasoning | 16 | problem-decomposition, first-principles, counterexample-search, fermi-estimation |
 | math | 16 | calculus, probability, olympiad-strategies, symbolic-verification |
 | science | 15 | physics-problem-solving, dimensional-analysis, paper-reading |
-| coding | 16 | debugging-systematic, test-driven-development, code-review |
+| coding | 16 | systematic-debugging, test-driven-development, code-review |
 | stacks | 16 | python-expert, nextjs-app-router, fastapi-backend, sql-postgres |
 | engineering | 16 | system-design, threat-modeling, spec-writing, database-schema-design |
 | data | 16 | exploratory-data-analysis, ab-test-analysis, time-series-forecasting |
@@ -123,7 +123,8 @@ Then:
 
 ## 6. Making sure agents really use skills well
 
-1. **Trigger evaluation** (CI job `skills_trigger_eval`): for every skill, its `ask` example must place the skill in the top 3 of the shortlist; 50 hand-written near-miss queries must not place it in the top 1. Targets: top-3 recall >= 95%, top-1 false trigger <= 5%.
+1. **Trigger evaluation** (CI job `skills_trigger_eval`): a frozen file `skills/_eval/queries.jsonl` holds 2 held-out paraphrased requests per skill (written once by a model from a different family than the retriever's embedder, spot-checked by a person) plus 50 near-miss queries. Targets with the production hybrid retriever: top-3 recall >= 95%, top-1 false trigger <= 5%. The `ask` field is only a smoke test, because the build tuned triggers against it.
+   - Baseline measured at build time (2026-12-10) with `skills/_tools/trigger_smoke_test.py` (BM25 only, no embeddings, `ask` examples): **top-1 75.5%, top-3 94.0%** over 319 skills. Dense plus BM25 fusion is expected to raise this; the 19 remaining misses are listed by the script and are the first candidates for description rewrites.
 2. **Outcome evaluation** (monthly): for 40 skills with measurable outputs (math, code, documents), run A/B: with skill vs. without, same models. Keep skills that do not hurt; rewrite those that do.
 3. **Usage logs:** `skill_usage` table records shortlist position, loaded or not, preloaded or not, run outcome. Skills that are never loaded when shortlisted get their description rewritten.
 

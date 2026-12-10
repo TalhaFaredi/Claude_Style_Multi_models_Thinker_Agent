@@ -1,0 +1,249 @@
+category: engineering
+license: Apache-2.0
+defaults: {effort: high, tier: T3, roles: "proposer worker planner", tools: [file_write, web_search]}
+shared_checks:
+  - "Trade-offs are stated: what this design gives up and when a different choice would be better."
+skills:
+  - name: system-design
+    desc: Designs software systems end to end (components, data flow, storage, scaling, failure handling) with clear trade-offs. Use for architecture questions, design interviews and new product backends.
+    triggers: [system design, architecture, design a system, scale to, high level design, url shortener, requests per second, design a service, handles traffic]
+    ask: "Design a URL shortener that handles 10,000 requests per second."
+    tools: [file_write, diagram_render, web_search]
+    steps:
+      - Clarify functional requirements, non-functional targets (latency, throughput, availability) and scale numbers.
+      - Estimate load and storage with quick math (requests per second, bytes per day).
+      - Propose components and data flow; draw a diagram.
+      - Choose storage, caching, queues and consistency model with reasons.
+      - Cover failure modes, scaling path, security and cost; list open questions.
+    output: Requirements, estimates, diagram, component table, trade-offs, risks.
+    checks: ["Capacity estimates support the chosen components.", "Single points of failure are addressed."]
+    mistakes: ["Choosing microservices or exotic databases without a scale reason."]
+
+  - name: architecture-decision-record
+    desc: Writes architecture decision records (ADRs) that capture context, options, decision and consequences. Use when a team makes or documents an important technical choice.
+    triggers: [ADR, architecture decision, decision record, document this decision]
+    ask: "Write an ADR for choosing Postgres over MongoDB for our app."
+    effort: medium
+    tier: T2
+    steps:
+      - Write the context and the forces (requirements, constraints).
+      - List 2 to 4 options with pros, cons and costs.
+      - State the decision and the main reason.
+      - List consequences (positive, negative, follow-up work) and when to revisit.
+    output: An ADR in Markdown (title, status, context, options, decision, consequences).
+    checks: ["At least two real options were considered."]
+    mistakes: ["Writing the ADR to justify a choice without real alternatives."]
+
+  - name: spec-writing
+    desc: Writes precise technical specifications that a developer or coding agent can implement without guessing, with inputs, outputs, edge cases and acceptance tests. Use for features, APIs, components and system changes.
+    triggers: [write a spec, specification, technical spec, requirements document, acceptance criteria]
+    ask: "Write a spec for a file upload feature with progress and virus scanning."
+    steps:
+      - State the goal, users and scope (in and out).
+      - Define behavior step by step with inputs, outputs, states and errors.
+      - Specify data models, APIs, UI states and permissions where relevant.
+      - List edge cases and non-functional requirements (performance, security, accessibility).
+      - Write acceptance tests (Given, When, Then) and a definition of done.
+    output: A structured spec document with acceptance tests.
+    checks: ["Every requirement is testable.", "Error and empty states are specified."]
+    mistakes: ["Vague words like fast or user-friendly without numbers."]
+
+  - name: database-schema-design
+    desc: Designs relational schemas with keys, constraints, indexes and migrations for real query patterns. Use for new data models, schema reviews and normalization questions.
+    triggers: [database schema, data model, tables, normalization, entity relationship, ERD]
+    ask: "Design the database schema for a course platform with students, courses and enrollments."
+    tools: [file_write, code_exec, diagram_render]
+    steps:
+      - List entities, attributes and relationships; draw an ER diagram.
+      - Choose primary keys and foreign keys; add NOT NULL, UNIQUE and CHECK constraints.
+      - Normalize to 3NF, then denormalize only for measured read needs.
+      - Add indexes for the main queries; plan for soft deletes and audit fields if needed.
+      - Write DDL and test it with sample data and queries.
+    output: ER diagram, DDL, index list and example queries.
+    checks: ["Every foreign key has a matching index when used in joins.", "DDL runs without errors."]
+    mistakes: ["Storing lists in comma-separated strings."]
+
+  - name: caching-strategy
+    desc: Designs caching (what, where, keys, TTLs, invalidation) for apps, APIs and LLM systems. Use when performance or cost needs caching or cache bugs appear.
+    triggers: [caching, cache invalidation, TTL, CDN, stale data, cache key]
+    ask: "Design a caching strategy for our product catalog API."
+    steps:
+      - Identify hot data, read and write ratios, freshness needs and cost of a miss.
+      - Choose layers (browser, CDN, application, database) and patterns (cache-aside, write-through).
+      - Define key formats with version components and TTLs per data type.
+      - Plan invalidation and stampede protection.
+      - Define metrics (hit rate, staleness) and test failure behavior.
+    output: Cache table (data, layer, key, TTL, invalidation) and risks.
+    checks: ["Invalidation is defined for every cached write path."]
+    mistakes: ["Caching personalized data under shared keys."]
+
+  - name: rate-limiting-design
+    desc: Designs rate limits and quotas (token bucket, sliding window) for APIs and costly operations. Use to protect services, control LLM spend and prevent abuse.
+    triggers: [rate limit, quota, throttling, abuse prevention, token bucket]
+    ask: "Design rate limits for our public API with free and paid tiers."
+    effort: medium
+    steps:
+      - Identify what to protect (endpoints, cost, fairness) and the units (requests, tokens, dollars).
+      - Pick algorithms and limits per tier and per key (user, IP, org).
+      - Decide responses (429 with Retry-After) and headers.
+      - Choose storage (Redis) and make checks atomic.
+      - Plan monitoring and how users raise limits.
+    output: Limits table, algorithm, response format and implementation sketch.
+    checks: ["Limits are enforced atomically."]
+    mistakes: ["Limiting only by IP for authenticated APIs."]
+
+  - name: security-review
+    desc: Reviews code and designs for common vulnerabilities (OWASP Top 10, secrets, auth, injection, SSRF) with fixes. Use before releases, for pull requests touching auth or input handling, or on request.
+    triggers: [security review, vulnerability, OWASP, injection, XSS, SSRF, secure this]
+    ask: "Review this login endpoint for security problems."
+    tools: [file_read, code_exec, web_search]
+    steps:
+      - Map entry points, trust boundaries and sensitive data.
+      - Check authentication, authorization (object-level), input validation and output encoding.
+      - Check secrets handling, dependency risks, SSRF, file upload and deserialization.
+      - Rank findings by severity with a concrete exploit scenario and a fix.
+      - Suggest tests that prove each fix.
+    output: Findings table (severity, location, scenario, fix) and test suggestions.
+    checks: ["Each finding has a realistic scenario.", "Fixes do not break functionality."]
+    mistakes: ["Reporting theoretical issues without context while missing access-control bugs."]
+
+  - name: threat-modeling
+    desc: Builds a threat model (assets, actors, entry points, STRIDE threats, mitigations) for a system or feature. Use at design time for anything that handles user data, money or AI agents with tools.
+    triggers: [threat model, STRIDE, attack surface, security design, abuse cases]
+    ask: "Threat model an AI assistant that can read email and send messages."
+    tools: [file_write, diagram_render]
+    steps:
+      - Describe the system with a data flow diagram and trust boundaries.
+      - List assets and attacker goals.
+      - Enumerate threats per element with STRIDE (and prompt injection for AI systems).
+      - Rate risk (likelihood x impact) and map mitigations.
+      - List residual risks and tests.
+    output: Diagram, threat table with risk and mitigation, residual risks.
+    checks: ["Every trust boundary has at least one threat considered."]
+    mistakes: ["Ignoring insider and supply-chain threats."]
+
+  - name: accessibility-audit
+    desc: Audits web and app interfaces against WCAG 2.2 AA and gives concrete fixes. Use for UI reviews, before launch, or when users with disabilities report problems.
+    triggers: [accessibility, WCAG, screen reader, a11y, contrast, keyboard navigation]
+    ask: "Audit this signup form for accessibility issues."
+    effort: medium
+    tools: [code_exec, file_read, browser]
+    steps:
+      - Run automated checks (axe-core) where possible.
+      - Check keyboard access, focus order and visible focus.
+      - Check labels, names and roles, headings and landmarks, alt text.
+      - Check color contrast and target sizes; check motion and timeouts.
+      - Report issues with WCAG criterion, impact and fix.
+    output: Issue list with criterion, severity, location and fix.
+    checks: ["Keyboard-only path through the main task works."]
+    mistakes: ["Adding ARIA where native HTML would do."]
+
+  - name: git-workflow
+    desc: Explains and performs git operations safely (branching, rebasing, resolving conflicts, undoing mistakes). Use for git questions, messy histories and team workflows.
+    triggers: [git, merge conflict, rebase, undo commit, branch, cherry-pick]
+    ask: "I committed to main by mistake. How do I move the commit to a new branch?"
+    effort: low
+    tier: T1
+    tools: [code_exec]
+    steps:
+      - Ask for or infer the current state (git status, git log --oneline -n 10).
+      - Choose the safest command sequence; prefer non-destructive options.
+      - Warn before history rewrites on shared branches.
+      - Show exact commands with what each does.
+      - Show how to verify and how to undo (reflog).
+    output: Commands with explanations and a verification step.
+    checks: ["A recovery path (reflog) is mentioned for risky steps."]
+    mistakes: ["Suggesting force push to shared branches without warning."]
+
+  - name: release-notes
+    desc: Writes clear release notes and changelogs from commits, issues and pull requests for users and developers. Use at release time or to summarize changes.
+    triggers: [release notes, changelog, what's new, version notes]
+    ask: "Write release notes for version 2.3 from these merged PR titles."
+    effort: low
+    tier: T1
+    tools: [file_read]
+    steps:
+      - Group changes into Added, Changed, Fixed, Removed, Security.
+      - Write each item from the user's point of view in one line.
+      - Highlight breaking changes with migration steps.
+      - Credit contributors if the project does so.
+    output: Markdown release notes following Keep a Changelog style.
+    checks: ["Breaking changes have migration steps."]
+    mistakes: ["Copying commit messages that only developers understand."]
+
+  - name: incident-postmortem
+    desc: Writes blameless incident postmortems with timeline, impact, root causes and action items. Use after outages, data loss, security incidents or major bugs.
+    triggers: [postmortem, incident report, outage, root cause, what went wrong]
+    ask: "Write a postmortem for yesterday's 2-hour checkout outage."
+    effort: medium
+    tools: [file_write]
+    steps:
+      - Summarize impact (who, what, how long, how much) in plain words.
+      - Build a timeline from detection to resolution with timestamps.
+      - Identify contributing factors and root causes without blaming people.
+      - List what went well and what was lucky.
+      - Write action items with owners, dates and how each prevents recurrence.
+    output: Postmortem document in a standard template.
+    checks: ["Action items have owners and dates.", "Language is blameless."]
+    mistakes: ["Stopping at human error as the root cause."]
+
+  - name: technical-debt-audit
+    desc: Finds, ranks and plans technical debt in a codebase by impact and cost to fix. Use for planning refactors, onboarding to legacy code and roadmap discussions.
+    triggers: [technical debt, legacy code, code health, refactor plan, maintainability]
+    ask: "Audit this repository for the most costly technical debt."
+    tools: [file_read, code_exec]
+    steps:
+      - Collect signals (churn, complexity, test coverage, bug history, outdated dependencies).
+      - Identify debt items and the pain each causes (incidents, slow changes).
+      - Estimate fix cost and benefit; rank by benefit per cost.
+      - Propose an incremental plan that ships value along the way.
+    output: Ranked debt table and a phased plan.
+    checks: ["Each item has evidence, not only opinion."]
+    mistakes: ["Proposing a full rewrite."]
+
+  - name: code-migration
+    desc: Plans and executes migrations between languages, frameworks or platforms in safe, verifiable steps. Use for framework upgrades, monolith splits, database moves and language ports.
+    triggers: [migrate, port to, move from, rewrite in, platform migration]
+    ask: "Plan a migration of our Flask app to FastAPI with no downtime."
+    tools: [file_read, file_write, code_exec]
+    steps:
+      - Inventory what exists (endpoints, data, integrations) and define parity tests.
+      - Choose a strategy (strangler, parallel run, big bang) with reasons.
+      - Migrate in slices; run parity tests on each slice.
+      - Plan data migration with rollback and verification counts.
+      - Cut over with monitoring and a rollback plan.
+    output: Migration plan with slices, tests, cutover and rollback steps.
+    checks: ["Parity tests exist before migration starts.", "Rollback is defined for each step."]
+    mistakes: ["Changing behavior during the migration."]
+
+  - name: observability-setup
+    desc: Sets up logs, metrics, traces and alerts that help find problems fast. Use for new services, noisy alerting, or when incidents are hard to debug.
+    triggers: [observability, monitoring, logging, tracing, alerts, OpenTelemetry]
+    ask: "Set up monitoring and alerts for our API service."
+    effort: medium
+    tools: [file_write, code_exec]
+    steps:
+      - Define service level indicators and objectives (latency, errors, availability).
+      - Add structured logs with request ids; avoid secrets in logs.
+      - Add traces across service boundaries with OpenTelemetry.
+      - Create dashboards for the golden signals and alerts tied to user impact.
+      - Write runbook links in alerts.
+    output: SLOs, instrumentation code, dashboard and alert list.
+    checks: ["Every alert has a runbook and a user-impact reason."]
+    mistakes: ["Alerting on causes (CPU) instead of symptoms (errors)."]
+
+  - name: cost-optimization-cloud
+    desc: Reduces cloud and AI API costs by measuring spend drivers and applying targeted savings. Use when bills are high or growing faster than usage.
+    triggers: [cloud costs, reduce bill, AWS cost, token costs, cost optimization]
+    ask: "Our LLM API bill doubled. How do we cut it without hurting quality?"
+    effort: medium
+    tools: [code_exec, file_read, web_search]
+    steps:
+      - Break spend down by service, feature and customer; find the top drivers.
+      - For each driver, list savings options (rightsizing, caching, batching, cheaper models, reserved capacity).
+      - Estimate savings and quality risk for each option.
+      - Pilot the top options with measurement.
+      - Set budgets and alerts to keep savings.
+    output: Spend breakdown, ranked savings plan with estimates, and guardrails.
+    checks: ["Quality impact is measured for each AI cost change."]
+    mistakes: ["Cutting cost without measuring the effect on users."]

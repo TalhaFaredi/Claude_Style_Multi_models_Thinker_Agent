@@ -98,3 +98,22 @@ limits:
   tool_calls_per_run: {T1: 10, T2: 10, T3: 40, T4: 40, T5: 200}
   messages_per_minute: 20
   concurrent_runs_per_user: 3
+
+ladder:                    # specs/22-cascade-first.md: cheap model first, evidence to accept (overrides tiers for short answers)
+  enabled_for: [fast, auto, think, deep]
+  answer_types: [number, expression, choice, short_text]
+  r1_max_output_tokens: 9000        # p95 of correct dev answers x 1.2; refit per model and cluster in P11
+  accept:
+    trusted_single_min_bound: 0.95  # E3: lower 90% bound, benchmark and user labels only
+    cross_family: true              # E2
+  escalate_on: [empty, check_fail, disagree, no_evidence]
+  same_model_retries: 0
+  audit_check_share: 0.2            # extra checks on E3 answers, after the reply, to keep calibration honest
+
+skills:                    # specs/09: shortlist in layer L5, bodies loaded on demand
+  enabled: true
+  shortlist_k: 8
+  preload_min_score: 0.75
+  preload_margin: 0.10
+  max_active: 2
+  max_body_tokens: 4000

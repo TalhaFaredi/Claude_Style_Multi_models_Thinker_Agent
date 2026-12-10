@@ -137,6 +137,8 @@ Manager responsibilities (`mcp/manager.py`):
 | Exa or Brave search | search | auto |
 | Context7-style docs servers | library docs lookup | auto |
 
+Beyond this first wave, users can add any remote MCP server by URL (with the same pinning and permission rules), and admins can curate a larger catalog from the official MCP Registry.
+
 ### 5.2 Our own MCP server (optional, later)
 
 Expose HIVE itself as an MCP server (`hive.solve`, `hive.consult`, `hive.ingest_file`) so other agents (Claude Code, Cursor, Codex) can call the ensemble. Good for adoption and for the paper's reproducibility.

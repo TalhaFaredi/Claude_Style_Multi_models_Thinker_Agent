@@ -303,5 +303,5 @@ Plain words, sentence case, no jargon. Say "3 models" not "ensemble"; "checked b
 
 - `store/run.ts` (Zustand): reduces SSE events into a run view model (pure reducer `reduceRunEvent(state, event)`, unit-tested with recorded event fixtures).
 - `lib/sse.ts`: EventSource wrapper with `Last-Event-ID` resume, exponential backoff (0.5 s to 8 s), heartbeat timeout 30 s.
-- Types for events generated from `15-events.schema.json` (`scripts/gen_event_types.ts`, json-schema-to-typescript) so the backend and frontend cannot drift.
+- Types for events generated from `specs/contracts/15-events.schema.json` (`scripts/gen_event_types.ts`, json-schema-to-typescript) so the backend and frontend cannot drift.
 - Rendering performance: append deltas to a buffer and flush to React at most every 50 ms; virtualize message lists over 200 messages; Markdown parsing of the streaming answer is incremental (re-parse only the last block).

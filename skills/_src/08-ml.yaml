@@ -1,0 +1,240 @@
+category: ml
+license: Apache-2.0
+defaults: {effort: high, tier: T3, roles: "proposer worker planner", tools: [code_exec, web_search, file_write]}
+shared_checks:
+  - "Claims about model quality are backed by an evaluation on held-out data."
+skills:
+  - name: prompt-engineering
+    desc: Writes and improves prompts for language models with clear instructions, examples, output formats and tests. Use when building LLM features, system prompts, agents or evaluations.
+    triggers: [prompt engineering, write a prompt, system prompt, improve this prompt, few-shot]
+    ask: "Improve this system prompt so the model always returns valid JSON."
+    effort: medium
+    tier: T2
+    steps:
+      - Define the task, inputs, expected outputs and failure cases.
+      - Write instructions as short numbered rules; separate data from instructions with tags.
+      - Add 1 to 3 diverse examples and an exact output format.
+      - Build a small test set (10 to 30 cases) including edge cases.
+      - Run the prompt on the tests, read failures, revise, and re-run.
+    output: Final prompt, test set summary and before and after pass rates.
+    checks: ["The prompt was tested on cases it was not written from."]
+    mistakes: ["Adding more words instead of fixing the failing rule."]
+
+  - name: rag-design
+    desc: Designs retrieval-augmented generation systems (chunking, embeddings, hybrid search, reranking, citations, evaluation). Use for document question-answering and knowledge assistants.
+    triggers: [RAG, retrieval augmented, vector search, chunking, embeddings for documents]
+    ask: "Design a RAG system for answering questions over 10,000 PDF manuals."
+    steps:
+      - Characterize documents and questions (sizes, formats, update rate, question types).
+      - Choose parsing and chunking (structure-aware, context headers) and embeddings.
+      - Use hybrid retrieval (dense plus keyword) with reranking and citation tracking.
+      - Decide when whole-document context (CAG) beats retrieval.
+      - Build an evaluation set and measure retrieval recall and answer accuracy.
+    output: Architecture, component choices with reasons, evaluation plan.
+    checks: ["Retrieval recall is measured, not only final answers."]
+    mistakes: ["Fixed-size chunks that split tables and headings."]
+
+  - name: embedding-search
+    desc: Builds semantic search with embeddings, vector indexes and evaluation of relevance. Use for search features, deduplication, clustering and recommendations.
+    triggers: [embeddings, semantic search, vector database, similarity search, pgvector]
+    ask: "Add semantic search over our product descriptions with pgvector."
+    effort: medium
+    steps:
+      - Choose an embedding model by language, domain and cost; fix the dimension.
+      - Normalize text and batch-embed with caching.
+      - Create the index (HNSW) and choose distance metric.
+      - Combine with keyword search where exact terms matter.
+      - Evaluate with labeled queries (recall at k, MRR).
+    output: Pipeline code, index settings, evaluation results.
+    checks: ["Recall at k measured on labeled queries."]
+    mistakes: ["Mixing embeddings from different models in one index."]
+
+  - name: llm-eval-harness
+    desc: Builds evaluation harnesses for LLM systems with datasets, scorers, cost tracking and statistics. Use before changing prompts, models or agent designs, and for benchmarking.
+    triggers: [evaluate LLM, eval harness, benchmark, test set for prompts, model comparison]
+    ask: "Build an evaluation to compare three models on our support questions with cost per answer."
+    steps:
+      - Define what good means; collect or write a frozen test set with references.
+      - Choose scorers (exact match, programmatic checks, judge models from another family).
+      - Run each system with fixed settings and seeds; record tokens, cost and latency.
+      - Compute accuracy with confidence intervals and paired tests.
+      - Report results with failure examples.
+    output: Harness code, results table with intervals, cost, and failure analysis.
+    checks: ["Test set is frozen and not used for tuning.", "Costs are recorded per item."]
+    mistakes: ["Judging with the same model family being evaluated."]
+
+  - name: agent-design
+    desc: Designs LLM agents and multi-agent systems (tools, loops, memory, planning, verification, budgets) based on what is known to work. Use for building assistants, automation agents and orchestrators.
+    triggers: [design an agent, multi-agent, agent architecture, tool use loop, orchestrator]
+    ask: "Design an agent that triages GitHub issues and drafts responses."
+    steps:
+      - Define the task, success metric and what the agent may and may not do.
+      - Start with the simplest design (single agent with tools); add agents only for parallel independent work.
+      - Define tools with precise descriptions and permission levels.
+      - Add verification (executable checks) and budgets (turns, tokens, dollars).
+      - Plan evaluation and failure handling (known failure modes such as weak verification and lost context).
+    output: Architecture, tool list, loop design, verification and evaluation plan.
+    checks: ["Every external side effect needs approval or is reversible."]
+    mistakes: ["Adding debate or many agents without evidence they help."]
+
+  - name: fine-tuning-plan
+    desc: Plans when and how to fine-tune a model (data, method, evaluation, cost) versus prompting or retrieval. Use when someone asks whether to fine-tune or how to do it.
+    triggers: [fine-tune, fine tuning, LoRA, train on our data, custom model]
+    ask: "Should we fine-tune a model for our customer support replies?"
+    steps:
+      - Check if prompting, retrieval or a better base model solves it first.
+      - Define the target behavior and an evaluation set.
+      - Plan data collection, cleaning and formatting; estimate size needed.
+      - Choose method (LoRA, full, preference tuning) and budget.
+      - Plan evaluation against the baseline and deployment costs.
+    output: Recommendation, plan, cost estimate and evaluation design.
+    checks: ["A non-fine-tuning baseline is part of the evaluation."]
+    mistakes: ["Fine-tuning to add facts that change often."]
+
+  - name: model-evaluation-metrics
+    desc: Chooses and explains evaluation metrics for ML models (accuracy, F1, AUC, calibration, ranking, regression errors). Use when evaluating any model or comparing models.
+    triggers: [which metric, F1 score, AUC, precision recall, RMSE, calibration]
+    ask: "Which metric should we use for a fraud model where fraud is 0.5% of cases?"
+    effort: medium
+    tier: T2
+    steps:
+      - Connect the metric to the real decision and costs of errors.
+      - Handle class imbalance (precision-recall curves, cost-weighted metrics).
+      - Include calibration when probabilities drive decisions.
+      - Report uncertainty (bootstrap intervals).
+    output: Recommended metrics with reasons and how to compute them.
+    checks: ["Metric choice reflects error costs."]
+    mistakes: ["Reporting accuracy on heavily imbalanced data."]
+
+  - name: classification-metrics
+    desc: Computes confusion matrices, precision, recall, F1, ROC and PR curves from predictions and explains them. Use when the user has predictions and labels and wants to know how good the model is.
+    triggers: [confusion matrix, precision, recall, ROC curve, classification report]
+    ask: "Here are predictions and true labels. Compute precision, recall and the confusion matrix."
+    effort: medium
+    tier: T2
+    tools: [code_exec, chart_render]
+    steps:
+      - Load predictions and labels; check alignment and class balance.
+      - Compute the confusion matrix and per-class metrics.
+      - Plot ROC and PR curves if scores are available; pick a threshold for the stated goal.
+      - Explain in plain words what errors the model makes.
+    output: Metrics table, curves, threshold recommendation.
+    checks: ["Classes and labels are aligned correctly."]
+    mistakes: ["Choosing the threshold on the test set."]
+
+  - name: feature-engineering
+    desc: Creates useful model features from raw data (encodings, aggregates, time features, text features) without leakage. Use when building tabular ML models.
+    triggers: [feature engineering, create features, encoding, data leakage, lag features]
+    ask: "Create features to predict next-month churn from this activity log."
+    steps:
+      - Define the prediction time and only use information available before it.
+      - Create candidate features (aggregates over windows, ratios, recency, categories).
+      - Encode categoricals and handle missing values.
+      - Test usefulness with validation scores and feature importance.
+      - Check for leakage by inspecting suspiciously strong features.
+    output: Feature list with definitions, code, and validation impact.
+    checks: ["No feature uses information from after the prediction time."]
+    mistakes: ["Target leakage through aggregates computed on the full dataset."]
+
+  - name: hyperparameter-tuning
+    desc: Tunes model hyperparameters efficiently with validation, search strategies and budgets. Use when training models and their performance depends on settings.
+    triggers: [hyperparameter, tuning, grid search, optuna, learning rate, tune a model, gradient boosting, best settings, within minutes]
+    ask: "Tune a gradient boosting model on this data within 20 minutes."
+    effort: medium
+    steps:
+      - Fix a validation scheme (cross-validation or time split).
+      - Choose the most important parameters and sensible ranges.
+      - Use random or Bayesian search (Optuna) with a time budget.
+      - Retrain the best setting and evaluate once on the test set.
+    output: Search summary, best parameters, final test score.
+    checks: ["The test set was used only once at the end."]
+    mistakes: ["Tuning on the test set."]
+
+  - name: ml-experiment-tracking
+    desc: Organizes ML experiments with tracked configs, data versions, metrics and artifacts so results are reproducible. Use for research projects and model development.
+    triggers: [experiment tracking, reproducible experiments, MLflow, wandb, log runs]
+    ask: "Set up experiment tracking for our model training scripts."
+    effort: medium
+    tier: T2
+    steps:
+      - Choose a tracker (MLflow or similar) and naming conventions.
+      - Log configs, code version, data version, seeds, metrics and artifacts per run.
+      - Add a results table and comparison views.
+      - Document how to reproduce any run.
+    output: Setup code and conventions document.
+    checks: ["A run can be reproduced from its logged information."]
+    mistakes: ["Not logging the data version."]
+
+  - name: model-cards
+    desc: Writes model cards documenting intended use, data, performance, limitations, risks and evaluation. Use when releasing or deploying models.
+    triggers: [model card, model documentation, intended use, limitations of the model]
+    ask: "Write a model card for our sentiment classifier."
+    effort: medium
+    tier: T2
+    tools: [file_write]
+    steps:
+      - Describe the model, version, owners and intended uses and non-uses.
+      - Summarize training data and known gaps.
+      - Report performance overall and by relevant groups with intervals.
+      - List limitations, risks and mitigations.
+    output: Model card in Markdown.
+    checks: ["Out-of-scope uses are listed."]
+    mistakes: ["Only reporting overall accuracy."]
+
+  - name: dataset-documentation
+    desc: Documents datasets with datasheets (motivation, collection, composition, labeling, licensing, privacy). Use when creating, sharing or using datasets in research.
+    triggers: [datasheet, dataset documentation, data card, dataset license]
+    ask: "Write a datasheet for the dataset we collected from customer chats."
+    effort: medium
+    tier: T2
+    tools: [file_write]
+    steps:
+      - Describe purpose, creators and funding.
+      - Describe collection process, time period and consent.
+      - Describe composition, labels, label quality and splits.
+      - State license, privacy protections and recommended uses.
+    output: Datasheet in Markdown.
+    checks: ["Personal data handling is described."]
+    mistakes: ["Missing license information."]
+
+  - name: bias-fairness-audit
+    desc: Measures and explains performance differences across groups and suggests mitigations. Use before deploying models that affect people (hiring, lending, moderation, health).
+    triggers: [bias, fairness, disparate impact, group performance, audit model]
+    ask: "Audit our loan approval model for fairness across age groups."
+    steps:
+      - Define groups, outcomes and fairness metrics relevant to the context and law.
+      - Compute metrics per group with uncertainty.
+      - Investigate causes (data imbalance, proxies, label bias).
+      - Propose mitigations and their trade-offs.
+      - Document results and decisions.
+    output: Group metrics table, findings, mitigation options.
+    checks: ["Small groups have uncertainty intervals."]
+    mistakes: ["Assuming removing a protected attribute removes bias."]
+
+  - name: benchmark-contamination-check
+    desc: Checks whether benchmark results may be inflated by training data contamination and designs clean evaluations. Use when interpreting or publishing model benchmark scores.
+    triggers: [contamination, data leakage benchmark, test set leaked, benchmark validity]
+    ask: "How can we check if a model has seen this benchmark during training?"
+    steps:
+      - Compare performance on items released before and after the model's training cutoff.
+      - Run overlap checks (n-grams, near duplicates) where data is available.
+      - Test with perturbed or rephrased items and compare drops.
+      - Prefer recent or private test sets for claims.
+    output: Contamination risk assessment and clean evaluation plan.
+    checks: ["Release dates of test items are recorded."]
+    mistakes: ["Trusting old public benchmarks for new models."]
+
+  - name: inference-cost-optimization
+    desc: Reduces LLM inference cost and latency (model choice, prompt caching, batching, routing, output limits) while measuring quality. Use when an AI product is too slow or expensive.
+    triggers: [reduce token cost, LLM cost, prompt caching, cheaper model, latency LLM, per message, cut cost, assistant costs, cheaper per answer]
+    ask: "Our assistant costs 0.05 dollars per message. How do we cut it by half?"
+    effort: medium
+    steps:
+      - Measure cost per task by component (input, cached input, output, reasoning tokens).
+      - Apply caching-friendly prompt layout (stable prefix first, dynamic content last).
+      - Route easy requests to cheaper models; cap output and reasoning budgets by difficulty.
+      - Cache repeated answers and tool results safely.
+      - Re-run the evaluation to confirm quality is unchanged.
+    output: Cost breakdown, changes, before and after cost and quality numbers.
+    checks: ["Quality was re-measured after each change."]
+    mistakes: ["Optimizing price per token instead of price per solved task."]

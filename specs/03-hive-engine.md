@@ -339,7 +339,7 @@ Workers may call `consult_hive(question, answer_type)` to run a T3 ensemble on a
 2. Attach citations (documents with page numbers, web with URLs).
 3. Attach artifacts (created during the run) with their panel ids.
 4. Show the readout explanation in the Thinking panel: "3 models proposed; answers 42 (2 models, passed code check) vs 41 (1 model, failed code check). Chose 42. P = 0.97."
-5. Emit `answer.completed` and `cost.final`.
+5. Emit `answer.completed`, a final `cost.update`, and `run.completed` (which carries the total cost).
 6. If confidence is low, say so plainly in the answer.
 
 ## 5. Thought Bus use inside HIVE

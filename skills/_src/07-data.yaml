@@ -1,0 +1,229 @@
+category: data
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker", tools: [code_exec, file_read, chart_render]}
+shared_checks:
+  - "Every number in the answer was computed by code from the data, not estimated by eye."
+skills:
+  - name: data-analysis
+    desc: Analyzes a dataset end to end (load, clean, explore, compute, chart, conclude) and explains findings simply. Use when the user uploads CSV or Excel data or asks a question that needs numbers from data.
+    triggers: [analyze this data, dataset, csv, spreadsheet data, insights from data]
+    ask: "Here is our sales CSV. What are the main trends and which products are declining?"
+    steps:
+      - Load the data in code_exec; print shape, column types, missing values and 5 sample rows.
+      - Restate the question as specific computations.
+      - Clean only what the question needs (types, duplicates, obvious errors) and log each change.
+      - Compute the answers with code; make 1 to 3 clear charts.
+      - Write findings in plain words with the key numbers and caveats.
+    output: Findings first, then the supporting numbers and charts, then caveats and cleaning notes.
+    checks: ["Row counts before and after cleaning are reported.", "Charts have titles, axis labels and units."]
+    mistakes: ["Answering from a sample of rows instead of the full data."]
+
+  - name: data-cleaning
+    desc: Cleans messy data (types, missing values, duplicates, inconsistent labels, outliers) with a logged, reversible process. Use before analysis or when data quality is poor.
+    triggers: [clean data, messy data, missing values, duplicates, fix formatting, outliers, customer list, mixed date formats, blank emails, clean up this list]
+    ask: "Clean this customer list: duplicate names, mixed date formats and blank emails."
+    steps:
+      - Profile each column (type, unique values, missing, examples).
+      - Define rules per issue (parse dates, trim text, standardize categories, deduplicate keys).
+      - Apply rules in code and log rows affected by each rule.
+      - Handle missing values explicitly (drop, fill, or flag) with reasons.
+      - Save a cleaned file and a cleaning report.
+    output: Cleaned file, cleaning report table (rule, rows affected), remaining issues.
+    checks: ["No rows are dropped without being counted and explained."]
+    mistakes: ["Silently filling missing values with zero."]
+
+  - name: exploratory-data-analysis
+    desc: Explores a new dataset to understand distributions, relationships, segments and data problems before modeling. Use when someone shares data without a precise question yet.
+    triggers: [explore this data, EDA, what's in this dataset, first look, distributions]
+    ask: "Do an exploratory analysis of this housing dataset."
+    steps:
+      - Summarize structure, types, missingness and basic statistics.
+      - Plot distributions of key variables and note skew and outliers.
+      - Check relationships (correlations, group comparisons) relevant to likely questions.
+      - Find segments that behave differently.
+      - List data problems and the most promising questions to ask next.
+    output: Key facts, 3 to 6 charts, surprises, data issues and next questions.
+    checks: ["Correlation is not presented as causation."]
+    mistakes: ["Producing dozens of charts without insight."]
+
+  - name: spreadsheet-analysis
+    desc: Answers questions about Excel or Google Sheets workbooks (multiple sheets, formulas, pivots) by reading them with code. Use when the user uploads an .xlsx or sheet export and asks about its contents.
+    triggers: [excel file, workbook, sheet, xlsx data, pivot table data, budget workbook, over budget, department, this quarter]
+    ask: "In this budget workbook, which department is over budget this quarter?"
+    steps:
+      - List sheets, their shapes and header rows; detect merged headers and totals rows.
+      - Load the relevant sheets with pandas or openpyxl (data_only for computed values).
+      - Recreate any needed calculation in code and compare with the sheet's formulas.
+      - Answer the question with exact numbers and the sheet and cell ranges used.
+    output: Answer, numbers with sheet and range references, and any formula discrepancies.
+    checks: ["Totals rows are not double counted."]
+    mistakes: ["Reading formulas instead of values (or the reverse) without noticing."]
+
+  - name: pivot-aggregation
+    desc: Summarizes data with group-by, pivot tables, totals and percentages, presented as clear tables. Use for "by month", "per region" or "top N" questions.
+    triggers: [group by, pivot, totals by, per month, top 10, breakdown]
+    ask: "Show revenue by region and month, with each region's share of the total."
+    effort: low
+    steps:
+      - Identify dimensions (rows, columns) and measures (sum, mean, count).
+      - Aggregate in code; add totals and percentages where helpful.
+      - Sort meaningfully and limit to the requested top N.
+      - Present as a table and, if useful, one chart.
+    output: A clean table (and optional chart) with units and totals.
+    checks: ["Percentages sum to 100% where they should."]
+    mistakes: ["Averaging averages across groups of different sizes."]
+
+  - name: statistical-testing
+    desc: Runs the right statistical test on real data and reports effect sizes and uncertainty. Use when the user asks whether differences or relationships in their data are real.
+    triggers: [is the difference significant, statistical test, chi-square, anova, correlation significance]
+    ask: "Is the difference in conversion between these two landing pages significant?"
+    steps:
+      - Identify the data type, groups and pairing.
+      - Check assumptions (normality, variance, independence) or choose non-parametric tests.
+      - Run the test; compute effect size and confidence interval.
+      - Correct for multiple comparisons when testing several things.
+      - Explain the result in plain words with limits.
+    output: Test choice, result numbers, effect size, plain conclusion.
+    checks: ["Multiple comparisons are handled.", "Effect size is reported."]
+    mistakes: ["Testing many metrics and reporting only the significant one."]
+
+  - name: regression-modeling
+    desc: Builds and interprets regression models (linear, logistic, count) to explain or predict an outcome. Use for driver analysis, pricing, forecasting with predictors and coefficient interpretation.
+    triggers: [regression, predict, drivers of, coefficient, linear model, logistic regression, factors drive, what drives, churn drivers, which factors]
+    ask: "What factors drive customer churn in this dataset?"
+    effort: high
+    steps:
+      - Define the outcome, predictors and the goal (explain or predict).
+      - Prepare features (encoding, scaling, missing values) and split data.
+      - Fit the model with statsmodels or scikit-learn; check diagnostics (residuals, collinearity).
+      - Evaluate on held-out data with suitable metrics.
+      - Interpret coefficients in plain words with uncertainty; warn about causality.
+    output: Model summary, key drivers with effect sizes, metrics, caveats.
+    checks: ["Evaluation uses data not seen in training.", "Collinearity checked."]
+    mistakes: ["Interpreting coefficients causally from observational data."]
+
+  - name: time-series-forecasting
+    desc: Forecasts time series (sales, traffic, demand) with baselines, seasonality and uncertainty intervals. Use for planning, budgeting and capacity questions.
+    triggers: [forecast, time series, next month, seasonality, trend, predict demand]
+    ask: "Forecast our weekly orders for the next 8 weeks."
+    effort: high
+    steps:
+      - Plot the series; note trend, seasonality, holidays and breaks.
+      - Build naive and seasonal-naive baselines.
+      - Fit a suitable model (ETS, ARIMA, Prophet-style, or gradient boosting with lags).
+      - Backtest with rolling origin and compare with baselines.
+      - Forecast with prediction intervals and explain assumptions.
+    output: Forecast table and chart with intervals, backtest scores vs baselines.
+    checks: ["The model beats the seasonal-naive baseline in backtests."]
+    mistakes: ["Evaluating with a random split instead of a time split."]
+
+  - name: ab-test-analysis
+    desc: Analyzes A/B tests correctly (sample ratio, metrics, significance, power, guardrails) and gives a ship or no-ship recommendation. Use for product experiments and marketing tests.
+    triggers: [A/B test, experiment results, variant, conversion rate, uplift]
+    ask: "Variant B had 5.2% conversion vs 4.8% for A with these counts. Should we ship B?"
+    steps:
+      - Check sample ratio mismatch and test duration.
+      - Compute metric differences with confidence intervals.
+      - Check guardrail metrics and segments for harm.
+      - Consider power and practical significance.
+      - Recommend ship, iterate or stop, with reasons.
+    output: Results table, intervals, guardrails, recommendation.
+    checks: ["Sample ratio mismatch was tested."]
+    mistakes: ["Stopping the test early when it first looks significant."]
+
+  - name: cohort-analysis
+    desc: Builds cohort tables for retention, revenue and behavior over time since signup. Use for retention questions, lifetime value and product health.
+    triggers: [cohort, retention curve, churn by month, LTV, users who signed up]
+    ask: "Show monthly retention by signup cohort from this events table."
+    steps:
+      - Define cohort (signup month) and activity event and period.
+      - Build the cohort matrix in code.
+      - Plot retention curves or a heatmap.
+      - Compare cohorts and note changes after product changes.
+    output: Cohort table, chart, observations.
+    checks: ["Incomplete recent periods are marked."]
+    mistakes: ["Comparing young cohorts' partial periods with full ones."]
+
+  - name: anomaly-detection
+    desc: Finds unusual values or events in data (spikes, drops, fraud-like patterns) with simple robust methods first. Use for monitoring metrics, finance checks and data quality.
+    triggers: [anomaly, outlier, unusual spike, sudden drop, detect fraud]
+    ask: "Find unusual days in this website traffic data."
+    steps:
+      - Understand normal behavior (seasonality, trend).
+      - Apply robust methods (median absolute deviation, seasonal decomposition residuals, isolation forest).
+      - Rank anomalies by severity and check them against known events.
+      - Report with context and false positive risk.
+    output: Anomaly list with dates, values, expected range and likely explanation.
+    checks: ["Seasonality is removed before flagging."]
+    mistakes: ["Flagging every weekend as an anomaly."]
+
+  - name: survey-analysis
+    desc: Analyzes survey results including Likert scales, open-text answers, weights and segments. Use for customer, employee and research surveys.
+    triggers: [survey results, Likert, open-ended responses, NPS, questionnaire]
+    ask: "Summarize our employee survey: scores by department and main themes in comments."
+    steps:
+      - Check response counts and representativeness; apply weights if provided.
+      - Summarize closed questions with distributions (not only means).
+      - Code open-text answers into themes with counts and example quotes.
+      - Compare segments with appropriate tests and minimum group sizes for privacy.
+      - Report key insights and recommended actions.
+    output: Score tables, theme table with counts and quotes, insights.
+    checks: ["Small groups are not reported where people could be identified."]
+    mistakes: ["Treating Likert averages as precise without showing distributions."]
+
+  - name: data-quality-checks
+    desc: Defines and runs automated data quality checks (completeness, validity, uniqueness, freshness, consistency). Use for pipelines, reports and before trusting a dataset.
+    triggers: [data quality, validate data, data checks, broken data, pipeline tests]
+    ask: "Write data quality checks for our daily orders table."
+    effort: low
+    steps:
+      - List expectations per column and table (not null, ranges, formats, unique keys).
+      - Add cross-table checks (referential integrity, totals match).
+      - Implement as code (pandas, SQL or Great Expectations style) and run.
+      - Report failures with examples and counts.
+    output: Check list, implementation, and a run report.
+    checks: ["Each check has a threshold and an owner action."]
+    mistakes: ["Checks that never fail because thresholds are too loose."]
+
+  - name: metric-definition
+    desc: Defines business and product metrics precisely (formula, filters, time windows, edge cases) so everyone computes them the same way. Use for KPIs, dashboards and analytics disputes.
+    triggers: [define metric, KPI definition, how to calculate, active users definition]
+    ask: "Define monthly active users precisely for our app."
+    effort: low
+    tools: [file_write]
+    steps:
+      - State the purpose of the metric and the decision it supports.
+      - Write the exact formula, inclusion and exclusion rules, and time window.
+      - Handle edge cases (test accounts, time zones, refunds, duplicates).
+      - Give an example calculation and a SQL sketch.
+    output: Metric card (name, purpose, formula, rules, edge cases, owner, SQL).
+    checks: ["Two people would compute the same number from this card."]
+    mistakes: ["Ambiguous time zone or date boundaries."]
+
+  - name: sql-analytics
+    desc: Answers analytics questions with SQL (joins, window functions, cohorts, funnels) and explains results. Use when data lives in a database or the user wants SQL for analysis.
+    triggers: [sql query for analysis, funnel, window function, analytics query]
+    ask: "Write SQL for a signup-to-purchase funnel by week."
+    steps:
+      - Identify tables, grain and keys; check for duplicates that would inflate joins.
+      - Write the query step by step with CTEs.
+      - Test on sample data in the sandbox (DuckDB) and check row counts.
+      - Explain the result and assumptions.
+    output: SQL with comments, result preview, explanation.
+    checks: ["Join fan-out was checked (counts before and after join)."]
+    mistakes: ["Counting rows instead of distinct users."]
+
+  - name: data-storytelling
+    desc: Turns analysis results into a clear story with a key message, supporting charts and actions for a non-technical audience. Use for reports, presentations and executive summaries of data.
+    triggers: [present findings, data story, explain the data to management, executive summary of data]
+    ask: "Turn these analysis results into a one-page story for our CEO."
+    tools: [chart_render, artifact_create]
+    steps:
+      - Write the single key message in one sentence.
+      - Choose 2 to 4 supporting facts with one chart each.
+      - Order as situation, complication, resolution.
+      - Use plain words and label everything; remove chart junk.
+      - End with recommended actions and their expected impact.
+    output: A one-page narrative with charts and actions.
+    checks: ["Every chart supports the key message."]
+    mistakes: ["Showing every analysis done instead of what matters."]

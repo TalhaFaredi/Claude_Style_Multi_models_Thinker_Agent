@@ -95,6 +95,30 @@ class BusCfg(BaseModel):
     stop_grace_seconds: float = 10
 
 
+class AcceptCfg(BaseModel):
+    trusted_single_min_bound: float = 0.95
+    cross_family: bool = True
+
+
+class LadderCfg(BaseModel):
+    enabled_for: list[str] = Field(default_factory=lambda: ["fast", "auto", "think", "deep"])
+    answer_types: list[str] = Field(default_factory=lambda: ["number", "expression", "choice", "short_text"])
+    r1_max_output_tokens: int = 9000
+    accept: AcceptCfg = Field(default_factory=AcceptCfg)
+    escalate_on: list[str] = Field(default_factory=lambda: ["empty", "check_fail", "disagree", "no_evidence"])
+    same_model_retries: int = 0
+    audit_check_share: float = 0.2
+
+
+class SkillsCfg(BaseModel):
+    enabled: bool = True
+    shortlist_k: int = 8
+    preload_min_score: float = 0.75
+    preload_margin: float = 0.10
+    max_active: int = 2
+    max_body_tokens: int = 4000
+
+
 class HiveConfig(_Loose):
     version: int
     value_usd: ValueCfg
@@ -105,6 +129,8 @@ class HiveConfig(_Loose):
     verifiers: VerifiersCfg
     reasoning: ReasoningCfg
     bus: BusCfg
+    ladder: LadderCfg = Field(default_factory=LadderCfg)
+    skills: SkillsCfg = Field(default_factory=SkillsCfg)
 
     @property
     def auto(self) -> AutoPolicy:
@@ -138,6 +164,13 @@ def roles() -> dict:
 
 
 @lru_cache(maxsize=1)
+def ladder_roles() -> dict:
+    """specs/22: {"solver_order": {cluster_or_domain: [models]}, "specialist": {"max": [...], "open": [...]}}."""
+    data = _read("roles.yaml")
+    return {"solver_order": data.get("solver_order") or {}, "specialist": data.get("specialist") or {}}
+
+
+@lru_cache(maxsize=1)
 def overlay() -> dict:
     data = _read("models.overlay.yaml")
     return {"families": data.get("families") or {}, "models": data.get("models") or {},
@@ -148,6 +181,7 @@ def reload() -> None:
     """Re-read the YAML files (tests and admin edits)."""
     hive.cache_clear()
     roles.cache_clear()
+    ladder_roles.cache_clear()
     overlay.cache_clear()
 
 

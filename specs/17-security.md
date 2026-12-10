@@ -25,7 +25,7 @@
 ## 3. Authorization
 
 - Every repository function takes `user_id` and filters by owner; tests assert that a second user gets 404 (not 403, to avoid id probing).
-- RLS policies (13-data-model.sql) are enabled and the backend role sets `app.user_id` per transaction, so a missing filter in code still cannot leak rows.
+- RLS policies (contracts/13-data-model.sql) are enabled and the backend role sets `app.user_id` per transaction, so a missing filter in code still cannot leak rows.
 - Signed URLs for storage: 5 min for uploads, 10 min for downloads, bound to the object path.
 
 ## 4. Prompt injection defenses (layered)

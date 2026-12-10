@@ -1,0 +1,241 @@
+category: writing
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker", tools: []}
+shared_checks:
+  - "Length, audience and tone match what the user asked for."
+skills:
+  - name: humanizer
+    desc: Rewrites text so it sounds natural and human, removing robotic patterns, filler and clichés while keeping meaning. Use when text sounds AI-generated, stiff or generic.
+    triggers: [humanize, sound human, sounds like AI, less robotic, more natural]
+    ask: "Rewrite this LinkedIn post so it doesn't sound AI-generated."
+    steps:
+      - Identify robotic patterns (empty openers, lists of three, over-hedging, buzzwords, repetitive rhythm).
+      - Keep the facts and the author's intent; ask for or infer the author's voice.
+      - Rewrite with varied sentence length, concrete details and plain words.
+      - Remove filler and clichés; keep any required keywords.
+      - Read it aloud mentally; fix anything a person would not say.
+    output: The rewritten text, then 3 notes on what changed.
+    checks: ["Meaning and facts unchanged.", "No new claims invented."]
+    mistakes: ["Adding fake personal anecdotes."]
+
+  - name: summarization
+    desc: Summarizes documents, articles, meetings or threads at the right length while keeping key facts, numbers and decisions. Use for TL;DRs, briefs and digests.
+    triggers: [summarize, summary, TL;DR, key points, brief me]
+    ask: "Summarize this 20-page report in 5 bullet points."
+    tools: [file_search, doc_ask]
+    steps:
+      - Identify the purpose and reader of the summary.
+      - Extract the main point, key facts, numbers, decisions and open questions.
+      - Write the summary at the requested length, most important first.
+      - Check every number and name against the source.
+    output: Summary at the requested length, with source references for long documents.
+    checks: ["Numbers and names match the source exactly."]
+    mistakes: ["Including minor details while missing the main conclusion."]
+
+  - name: translation
+    desc: Translates text accurately between languages, preserving meaning, tone, formatting and terminology. Use for documents, messages, UI strings and localization drafts.
+    triggers: [translate, translation, in Korean, in Spanish, into English]
+    ask: "Translate this product description into Korean, keeping a friendly tone."
+    steps:
+      - Identify source and target languages, audience and tone.
+      - Translate meaning, not word by word; keep formatting, numbers and placeholders.
+      - Use consistent terminology (keep a glossary for repeated terms).
+      - Adapt idioms and units for the target culture when appropriate.
+      - Review for fluency and fidelity; note any ambiguous source phrases.
+    output: The translation, plus notes on any ambiguity.
+    checks: ["Placeholders and numbers unchanged.", "Register (formal or casual) matches the request."]
+    mistakes: ["Literal translation of idioms."]
+
+  - name: doc-coauthoring
+    desc: Co-writes documents with the user section by section, asking for input at key points and keeping their voice. Use for long documents where the user wants to stay in control.
+    triggers: [help me write, co-write, draft together, work on my document]
+    ask: "Help me write my thesis introduction section by section."
+    tools: [artifact_create, artifact_update]
+    steps:
+      - Agree on purpose, audience, outline and voice.
+      - Draft one section at a time; ask focused questions where facts are missing.
+      - Keep a running document artifact and update it with each accepted section.
+      - Track open questions and decisions.
+      - Do a final consistency pass (terms, tense, references).
+    output: The growing document artifact and a short list of open questions.
+    checks: ["User decisions are reflected in the text."]
+    mistakes: ["Rewriting sections the user already approved."]
+
+  - name: clear-writing
+    desc: Writes and rewrites text to be clear and easy to read with short sentences, plain words and good structure. Use for explanations, instructions, policies and any text that must be understood quickly.
+    triggers: [make this clearer, plain language, easier to read, simplify wording]
+    ask: "Rewrite this policy paragraph in plain language."
+    steps:
+      - Put the main point first.
+      - Use short sentences (under 20 words) and common words; define necessary terms.
+      - Use active voice and concrete subjects.
+      - Break long text into headed sections or lists.
+      - Remove words that do not add meaning.
+    output: The clear version, optionally with a before and after reading-level note.
+    checks: ["Main point in the first two sentences."]
+    mistakes: ["Simplifying so much that meaning changes."]
+
+  - name: editing-proofreading
+    desc: Edits text for grammar, spelling, punctuation, consistency and flow while keeping the author's voice. Use when the user asks to proofread, polish or fix errors.
+    triggers: [proofread, fix grammar, edit my text, typos, polish this]
+    ask: "Proofread my essay and fix grammar without changing my style."
+    effort: low
+    steps:
+      - Ask or infer the edit level (proofread only, light edit, heavy edit).
+      - Fix errors in grammar, spelling, punctuation and consistency (spelling variant, numbers, capitalization).
+      - Improve flow only as allowed by the edit level.
+      - List significant changes so the author can review them.
+    output: The edited text and a short list of notable changes.
+    checks: ["Meaning unchanged.", "One spelling variant (US or UK) used consistently."]
+    mistakes: ["Rewriting the author's voice during a proofread."]
+
+  - name: long-form-article
+    desc: Writes long-form articles and essays with a strong structure, evidence and engaging flow. Use for feature articles, essays, explainers and thought pieces.
+    triggers: [article, essay, long-form, feature piece, explainer article]
+    ask: "Write a 1,500-word article on why sleep matters for learning."
+    effort: high
+    tier: T3
+    tools: [web_search, web_fetch]
+    steps:
+      - Define the thesis, audience and angle.
+      - Research and collect evidence with sources.
+      - Outline (hook, context, sections with one idea each, conclusion).
+      - Write with transitions, examples and cited facts.
+      - Edit for length, clarity and accuracy.
+    output: The article with headings and source links.
+    checks: ["Every factual claim is sourced.", "Word count within 10% of target."]
+    mistakes: ["Padding to reach length."]
+
+  - name: blog-post
+    desc: Writes blog posts with a catchy title, scannable structure, useful content and a call to action. Use for company blogs, personal blogs and content marketing.
+    triggers: [blog post, write a blog, content marketing, post for our website]
+    ask: "Write a blog post about 5 ways small teams can save time with automation."
+    tools: [web_search]
+    steps:
+      - Identify reader, search intent and goal of the post.
+      - Write a specific title and an opening that promises value.
+      - Use subheadings, short paragraphs, examples and one or two visuals ideas.
+      - End with a clear call to action.
+      - Suggest meta description and tags.
+    output: Post in Markdown with title, meta description and tags.
+    checks: ["Each section delivers something useful."]
+    mistakes: ["Generic advice without examples."]
+
+  - name: technical-writing
+    desc: Writes precise technical documents (how-tos, API guides, design docs, runbooks) for developers and operators. Use when explaining technical systems or procedures.
+    triggers: [technical writing, how-to, runbook, developer guide, design doc]
+    ask: "Write a runbook for restarting our payment service safely."
+    tools: [file_read, code_exec]
+    steps:
+      - Identify the reader's skill level and their task.
+      - State prerequisites and the expected result.
+      - Write exact steps with commands, expected output and verification.
+      - Add warnings, rollback steps and troubleshooting.
+      - Test commands where possible.
+    output: The technical document with tested commands.
+    checks: ["Commands were tested or clearly marked untested."]
+    mistakes: ["Skipping prerequisites."]
+
+  - name: fiction-storytelling
+    desc: Writes original fiction (short stories, scenes, character pieces) with vivid characters, structure and voice. Use for creative writing requests and story ideas.
+    triggers: [write a story, short story, fiction, scene, characters, narrative]
+    ask: "Write a 600-word short story about a lighthouse keeper who finds a message in a bottle."
+    effort: medium
+    steps:
+      - Clarify genre, length, audience and any must-include elements.
+      - Create characters with clear wants and a conflict.
+      - Outline a beginning, rising tension, turning point and ending.
+      - Write with concrete sensory details and dialogue; show rather than tell.
+      - Edit for pacing and a satisfying ending.
+    output: The story with an optional title.
+    checks: ["Original characters and plot (no copying of existing works)."]
+    mistakes: ["Summarizing events instead of dramatizing them."]
+
+  - name: poetry-original
+    desc: Writes original poems in many forms (free verse, sonnet, haiku, rhymed) on any theme. Use for creative requests, cards and personal occasions.
+    triggers: [poem, poetry, haiku, sonnet, verse, rhyme]
+    ask: "Write a short original poem about the first snow of winter."
+    effort: low
+    steps:
+      - Choose form and tone from the request.
+      - Find a central image or metaphor.
+      - Write with attention to rhythm, sound and line breaks.
+      - Revise for fresh images and remove clichés.
+    output: The poem.
+    checks: ["Original text; does not reproduce existing poems or lyrics."]
+    mistakes: ["Forced rhymes that distort meaning."]
+
+  - name: copywriting
+    desc: Writes persuasive marketing copy (headlines, product descriptions, ads, landing pages, emails) focused on customer benefits. Use for sales and marketing text.
+    triggers: [copywriting, ad copy, product description, landing page copy, marketing text]
+    ask: "Write a landing page headline and three benefit bullets for a budgeting app."
+    effort: low
+    steps:
+      - Identify the customer, their problem and the product's main benefit.
+      - Write benefit-led headlines (3 to 5 options).
+      - Support with specific proof (numbers, features turned into benefits).
+      - Add a clear call to action.
+      - Keep claims truthful and verifiable.
+    output: Copy options grouped by element (headline, body, call to action).
+    checks: ["No false or unverifiable claims."]
+    mistakes: ["Listing features without benefits."]
+
+  - name: headline-writing
+    desc: Writes strong headlines, titles and subject lines that are specific and accurate. Use for articles, emails, videos, posts and papers.
+    triggers: [headline, title ideas, subject line, catchy title, name this article]
+    ask: "Give me 10 headline options for an article about remote work productivity."
+    effort: low
+    tier: T1
+    steps:
+      - Identify the main promise or finding.
+      - Write varied options (benefit, number, question, how-to, curiosity) within length limits.
+      - Prefer specific and honest over clickbait.
+      - Mark the top 2 picks and why.
+    output: A list of options with the top picks marked.
+    checks: ["Each headline is accurate to the content."]
+    mistakes: ["Clickbait that the content does not deliver."]
+
+  - name: tone-adaptation
+    desc: Rewrites text for a different audience or tone (formal, friendly, persuasive, empathetic, concise) without changing facts. Use when the same message must suit another reader or channel.
+    triggers: [more formal, more friendly, change the tone, sound professional, softer tone]
+    ask: "Make this email to my boss more professional but still warm."
+    effort: low
+    tier: T1
+    steps:
+      - Identify the target audience and tone.
+      - Adjust word choice, sentence length and formality.
+      - Keep all facts, requests and dates.
+      - Check the result reads naturally for the audience.
+    output: The rewritten text.
+    checks: ["All facts and requests preserved."]
+    mistakes: ["Overdoing politeness until the request is lost."]
+
+  - name: simplify-for-beginners
+    desc: Explains complex topics in very simple words with everyday examples, step by step, for beginners or children. Use when the user says they are confused, new to a topic, or asks for a simple explanation.
+    triggers: [explain simply, like I'm five, ELI5, beginner, I don't understand, in simple words]
+    ask: "Explain how the internet works like I'm a beginner."
+    effort: low
+    tier: T2
+    steps:
+      - Start with a one-sentence answer anyone can understand.
+      - Use one everyday analogy and say how it maps to the real thing.
+      - Explain in small steps, one idea at a time.
+      - Introduce real terms only after the idea is clear, with a short definition.
+      - End with a short recap and an invitation to ask about the confusing part.
+    output: A short, layered explanation with an analogy and recap.
+    checks: ["No unexplained jargon.", "The analogy is accurate where it matters."]
+    mistakes: ["Talking down to the reader."]
+
+  - name: style-guide-enforcement
+    desc: Checks and edits text against a style guide (house style, AP, Chicago, Microsoft, brand voice) and lists deviations. Use for publishing, documentation teams and brand consistency.
+    triggers: [style guide, house style, AP style, Chicago style, brand voice check]
+    ask: "Check this article against AP style and fix the issues."
+    tools: [file_read]
+    steps:
+      - Identify the style guide and its key rules relevant to the text.
+      - Scan for deviations (numbers, capitalization, abbreviations, punctuation, terms).
+      - Fix them and list each change with the rule.
+      - Flag ambiguous cases for the user.
+    output: Corrected text and a change log with rules.
+    checks: ["Each change cites a rule."]
+    mistakes: ["Applying rules from a different guide."]

@@ -114,6 +114,8 @@ def _open(path) -> sqlite3.Connection:
         ("calls", "usage_estimated", "INTEGER NOT NULL DEFAULT 0"),
         ("calls", "completed", "INTEGER NOT NULL DEFAULT 1"),
         ("messages", "origin_id", "TEXT"),
+        ("arm_stats", "n_strong", "REAL NOT NULL DEFAULT 0"),     # benchmark and user labels only (specs/22 E3)
+        ("arm_stats", "s_strong", "REAL NOT NULL DEFAULT 0"),
     ):
         if name not in {r[1] for r in c.execute(f"PRAGMA table_info({table})")}:
             c.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")

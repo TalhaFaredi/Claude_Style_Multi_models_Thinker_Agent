@@ -32,9 +32,12 @@ class PoolModel:
     open_weights: bool
 
 
-def prior_accuracy(model: str, cluster: str, difficulty: float, strategy: str | None = None) -> float:
-    """Labeled Beta mean when enough labels exist, else the tier prior shifted by difficulty."""
+def prior_accuracy(model: str, cluster: str, difficulty: float, strategy: str | None = None, *, for_accept: bool = False) -> float:
+    """Routing: labeled Beta mean when enough labels exist, else the tier prior shifted by difficulty.
+    for_accept (specs/22 E3): the lower 90% bound over benchmark and user labels only; 0 without such labels."""
     st = stats.get(f"{model}|{strategy}" if strategy else model, cluster)
+    if for_accept:
+        return st.strong_lower_bound(0.90) if st.n_strong > 0 else 0.0
     if st.n >= MIN_LABELS:
         return st.acc_mean
     tier = int(hiveconfig.model_overlay(model).get("tier_quality") or llm.registry.get(model).tier + 2)
@@ -83,3 +86,23 @@ def role_model(role: str, *, exclude_families: set[str] | None = None, open_only
         if usable(mid, open_only=open_only) and hiveconfig.family_of(mid) not in (exclude_families or set()):
             return mid
     return None
+
+
+def solver_order(cluster: str, domain: str, *, open_only: bool) -> list[str]:
+    """specs/22 section 3.5: models with labeled accuracy >= 0.75 on the cluster, by accuracy per dollar;
+    cold start (no such models): roles.yaml solver_order for the domain, else its default list."""
+    orders = hiveconfig.ladder_roles()["solver_order"]
+    cold = [m for m in (orders.get(domain) or orders.get("default") or []) if usable(m, open_only=open_only)]
+    learned = []
+    for mid in dict.fromkeys(cold + list(hiveconfig.roles()["proposer"]["pool"])):
+        st = stats.get(mid, cluster)
+        if st.n >= MIN_LABELS and st.acc_mean >= 0.75 and usable(mid, open_only=open_only) and st.cost_mean:
+            learned.append((st.acc_mean / st.cost_mean, mid))
+    return [m for _, m in sorted(learned, reverse=True)] or cold
+
+
+def specialists(*, open_only: bool) -> list[str]:
+    """specs/22 R4: specialist.open for open-only runs, specialist.max otherwise (open list as the fallback)."""
+    spec = hiveconfig.ladder_roles()["specialist"]
+    ids = list(spec.get("open") or []) if open_only else list(spec.get("max") or []) + list(spec.get("open") or [])
+    return [m for m in ids if usable(m, open_only=False)]

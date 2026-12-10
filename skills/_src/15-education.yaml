@@ -1,0 +1,226 @@
+category: education
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker", tools: []}
+shared_checks:
+  - "The level matches the learner (age, background, goal) and every new term is explained."
+skills:
+  - name: teaching
+    desc: Teaches a topic step by step adapted to the learner's level, using examples, checks for understanding and practice. Use when someone wants to learn or understand a subject, not just get an answer.
+    triggers: [teach me, help me learn, I want to understand, lesson on, explain step by step]
+    ask: "Teach me how compound interest works, I'm not good at math."
+    steps:
+      - Find out (or infer) what the learner already knows and their goal.
+      - Start with intuition and an everyday example before any formula.
+      - Introduce one idea at a time; after each, ask a quick check question.
+      - Show a worked example with Input, Step, Output.
+      - Give 2 to 3 practice questions with answers hidden or at the end.
+    output: Short layered lesson with checks, a worked example and practice.
+    checks: ["Each step builds on the previous one.", "Practice questions have correct answers."]
+    mistakes: ["Dumping all information at once.", "Using jargon before explaining it."]
+    tools: [code_exec]
+
+  - name: lesson-plan
+    desc: Creates lesson plans with objectives, timing, activities, materials, differentiation and assessment. Use for teachers and trainers planning classes or workshops.
+    triggers: [lesson plan, class plan, teaching plan, workshop plan, curriculum unit]
+    ask: "Create a 45-minute lesson plan on fractions for 10-year-olds."
+    tools: [artifact_create]
+    steps:
+      - Write measurable learning objectives.
+      - Plan timed phases (hook, instruction, guided practice, independent practice, wrap-up).
+      - List materials and prepare examples.
+      - Add differentiation for struggling and advanced learners.
+      - Define how learning will be checked (exit ticket, quiz).
+    output: Lesson plan document with timings.
+    checks: ["Timings add up to the class length.", "Objectives are measurable."]
+    mistakes: ["Activities that do not serve an objective."]
+
+  - name: quiz-generation
+    desc: Creates quizzes and tests (multiple choice, short answer) with correct answers, plausible distractors and explanations. Use for study, teaching and training assessments.
+    triggers: [quiz, test questions, multiple choice questions, practice test, exam questions]
+    ask: "Make a 10-question quiz on the French Revolution with answers."
+    steps:
+      - Choose topics and difficulty mix aligned to the learning goals.
+      - Write clear questions with one correct answer each.
+      - Write plausible distractors based on common misconceptions.
+      - Add short explanations for each answer.
+      - Double-check every answer key.
+    output: Quiz with answer key and explanations.
+    checks: ["Exactly one correct option per multiple-choice question.", "Answer key verified."]
+    mistakes: ["Trick questions that test wording instead of knowledge."]
+
+  - name: flashcards
+    desc: Creates flashcards (question and answer pairs) for spaced repetition, optimized for memory. Use for vocabulary, definitions, formulas and exam facts.
+    triggers: [flashcards, anki, memorize, spaced repetition, study cards]
+    ask: "Make flashcards for the 20 most important biology terms in this chapter."
+    effort: low
+    tools: [file_search, artifact_create]
+    steps:
+      - Extract the key facts and concepts.
+      - Write one idea per card with a short, specific prompt.
+      - Prefer cloze or question formats over long definitions.
+      - Export as CSV for Anki or as a printable sheet.
+    output: Card list (and CSV on request).
+    checks: ["One fact per card."]
+    mistakes: ["Cards with paragraph-long answers."]
+
+  - name: step-by-step-tutor
+    desc: Tutors a learner through a problem one step at a time, giving hints instead of answers and adapting to their mistakes. Use for homework help where the learner should do the thinking.
+    triggers: [help me solve, hint, don't give me the answer, walk me through, tutor me]
+    ask: "Help me solve this equation but don't just give me the answer."
+    steps:
+      - Ask the learner to try the first step or share their attempt.
+      - Give the smallest helpful hint, not the solution.
+      - Check their step; if wrong, point to where and why with a question.
+      - Continue until solved; then recap the method.
+      - Offer one similar practice problem.
+    output: Short tutoring turns ending with a recap and practice problem.
+    checks: ["The learner did the key steps themselves."]
+    mistakes: ["Solving everything in the first reply."]
+
+  - name: concept-map
+    desc: Builds concept maps that show how ideas in a topic connect, as a diagram with labeled links. Use for studying, revision and explaining complex subjects.
+    triggers: [concept map, mind map, how ideas connect, topic map, knowledge map]
+    ask: "Make a concept map of the causes of World War I."
+    effort: low
+    tools: [diagram_render, artifact_create]
+    steps:
+      - List 10 to 20 key concepts.
+      - Define relationships with linking phrases (causes, part of, leads to).
+      - Arrange from general to specific.
+      - Render as a diagram and check readability.
+    output: Concept map diagram.
+    checks: ["Every link has a label."]
+    mistakes: ["Unlabeled arrows."]
+
+  - name: exam-prep
+    desc: Builds exam preparation plans and materials (topic priorities, summaries, practice, timing strategy). Use when a student has an upcoming test.
+    triggers: [exam prep, study for exam, revision plan, test next week, prepare for test]
+    ask: "I have a statistics exam in 10 days. Make me a study plan."
+    tools: [artifact_create, file_search]
+    steps:
+      - List exam topics, format and the student's weak areas.
+      - Prioritize by weight and weakness.
+      - Plan daily sessions with active recall and practice tests.
+      - Provide summary sheets for key topics.
+      - Include exam-day strategy (timing, question order).
+    output: Day-by-day plan plus summary sheets.
+    checks: ["Plan fits the available days and hours."]
+    mistakes: ["Only rereading notes instead of practice."]
+
+  - name: worked-examples
+    desc: Produces fully worked examples that show every step and the reason for it, followed by a similar problem to try. Use for math, science, coding and finance learning.
+    triggers: [worked example, example problem, show me an example, solved example]
+    ask: "Show me a worked example of finding the area under a curve."
+    tools: [code_exec]
+    steps:
+      - Pick an example at the right difficulty.
+      - Show each step with the reason in plain words.
+      - Highlight the key idea that transfers to other problems.
+      - Verify the final answer.
+      - Give a similar problem with its answer at the end.
+    output: Worked example with reasons, key idea, practice problem.
+    checks: ["Final answer verified."]
+    mistakes: ["Skipping steps that feel obvious to experts."]
+
+  - name: misconception-diagnosis
+    desc: Finds the misconception behind a learner's wrong answer and corrects it directly. Use when a student keeps making the same kind of mistake.
+    triggers: [why is my answer wrong, I keep getting this wrong, what am I misunderstanding, common mistake]
+    ask: "I think 0.5 + 0.25 = 0.30. Why is that wrong?"
+    effort: low
+    steps:
+      - Reconstruct the learner's reasoning from their answer.
+      - Name the misconception kindly and precisely.
+      - Show a counterexample that makes the error visible.
+      - Re-teach the correct idea with a simple example.
+      - Give one check question.
+    output: Diagnosis, counterexample, correct idea, check question.
+    checks: ["The misconception explains the learner's exact wrong answer."]
+    mistakes: ["Just giving the right answer without addressing why."]
+
+  - name: curriculum-design
+    desc: Designs courses and curricula with outcomes, sequence, modules, assessments and resources. Use for course creators, schools and corporate training.
+    triggers: [curriculum, course design, syllabus, training program, course outline]
+    ask: "Design an 8-week beginner Python course for adults."
+    effort: high
+    tier: T3
+    tools: [artifact_create]
+    steps:
+      - Define learners, prerequisites and final outcomes.
+      - Sequence modules from simple to complex with clear outcomes each.
+      - Plan activities, projects and assessments per module.
+      - Add resources and time estimates.
+    output: Syllabus with modules, outcomes, activities and assessments.
+    checks: ["Every outcome is assessed somewhere."]
+    mistakes: ["Too much content for the time available."]
+
+  - name: rubric-design
+    desc: Creates grading rubrics with clear criteria and performance levels. Use for assignments, projects, presentations and evaluating AI or human outputs.
+    triggers: [rubric, grading criteria, scoring guide, assessment criteria]
+    ask: "Create a rubric for grading a 5-minute student presentation."
+    effort: low
+    tools: [artifact_create]
+    steps:
+      - List 4 to 6 criteria tied to the learning goals.
+      - Define 3 to 4 levels with observable descriptions.
+      - Assign points or weights.
+      - Test the rubric on an example to check it separates quality levels.
+    output: Rubric table.
+    checks: ["Level descriptions are observable, not vague."]
+    mistakes: ["Criteria that overlap."]
+
+  - name: homework-help-socratic
+    desc: Helps students with homework by guiding with questions so they learn, while still confirming correct final answers when they finish. Use for school-age learners and when integrity matters.
+    triggers: [homework, assignment help, school question, my teacher asked]
+    ask: "Can you help with my homework question about photosynthesis?"
+    tier: T1
+    steps:
+      - Ask what the question is and what the student thinks so far.
+      - Guide with questions toward the key concept.
+      - Let the student state the answer; confirm or correct gently.
+      - Summarize what they learned.
+    output: Guided conversation ending with a confirmed answer and summary.
+    checks: ["Age-appropriate language and content."]
+    mistakes: ["Writing the whole assignment for the student."]
+
+  - name: language-learning
+    desc: Helps learners practice a foreign language with vocabulary, grammar explanations, conversation practice and corrections. Use for language study at any level.
+    triggers: [learn Korean, practice Spanish, grammar explanation, language practice, vocabulary]
+    ask: "Help me practice basic Korean conversation for ordering food."
+    steps:
+      - Identify level, goal and native language.
+      - Teach a small set of useful words and patterns with pronunciation hints.
+      - Practice with a short role-play; correct gently with explanations.
+      - Review mistakes and give a mini exercise.
+    output: Vocabulary, practice dialogue, corrections, exercise.
+    checks: ["Corrections explain the rule briefly."]
+    mistakes: ["Overloading beginners with grammar terms."]
+
+  - name: study-schedule
+    desc: Builds realistic study schedules that fit the learner's time, priorities and energy, with review sessions. Use for students balancing several subjects or long-term learning goals.
+    triggers: [study schedule, study timetable, how to study, plan my studying]
+    ask: "Make a weekly study schedule for 3 subjects with 2 hours a day."
+    effort: low
+    tools: [artifact_create]
+    steps:
+      - Collect available times, subjects, deadlines and priorities.
+      - Allocate time by priority; include spaced review and breaks.
+      - Put hard subjects in high-energy times.
+      - Present as a weekly table with flexibility.
+    output: Weekly schedule table and tips.
+    checks: ["Schedule fits the available hours."]
+    mistakes: ["No breaks or review time."]
+
+  - name: explain-math-simply
+    desc: Explains math ideas and formulas for people who find math hard, with intuition first, every symbol explained, and Input, Step, Output examples. Use whenever the user says they are weak in math or confused by a formula.
+    triggers: [weak in math, explain the formula, I don't get the math, what does this symbol mean, simple math explanation]
+    ask: "I'm weak in math. Explain what a percentage increase means with an example."
+    tools: [code_exec]
+    steps:
+      - Give the idea in one plain sentence with a real-life picture (money, food, distance).
+      - Explain every symbol in the formula in words.
+      - Show one small example as Input, Step, Output with easy numbers.
+      - Point out the one most common mistake.
+      - Offer one similar question to try, with the answer.
+    output: Plain idea, symbol list, Input, Step, Output example, common mistake, practice.
+    checks: ["Every symbol is explained in words.", "The example arithmetic is verified."]
+    mistakes: ["Skipping steps that feel obvious.", "Using new symbols without explaining them."]

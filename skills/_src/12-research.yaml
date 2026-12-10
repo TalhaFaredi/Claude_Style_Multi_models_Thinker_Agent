@@ -1,0 +1,234 @@
+category: research
+license: Apache-2.0
+defaults: {effort: medium, tier: T3, roles: "proposer worker planner", tools: [web_search, web_fetch]}
+shared_checks:
+  - "Every factual claim has a source link, and the sources were actually opened and read."
+  - "Dates of sources are given for anything that can change."
+skills:
+  - name: web-research
+    desc: Researches a question on the web with targeted searches, reading primary sources and citing them. Use for current facts, comparisons, news, prices and anything that may have changed recently.
+    triggers: [search the web, look up, find information, latest, current, research this]
+    ask: "What are the current visa requirements for a Pakistani citizen visiting Japan?"
+    steps:
+      - Break the question into the facts needed; plan 2 to 6 searches with different wording.
+      - Prefer primary sources (official sites, original papers, company pages) over aggregators.
+      - Open and read the most relevant pages; extract exact facts with dates.
+      - Cross-check important facts in a second independent source.
+      - Answer with citations and note anything unconfirmed or conflicting.
+    output: Direct answer, supporting facts with citations, and any conflicts or gaps.
+    checks: ["Key facts confirmed by two sources or marked single-source."]
+    mistakes: ["Citing a search snippet without opening the page.", "Using outdated pages for current facts."]
+
+  - name: fact-checking
+    desc: Checks claims against reliable sources and labels each as supported, contradicted or unverified with evidence. Use for verifying statements, articles, statistics and quotes.
+    triggers: [fact check, is this true, verify claim, check this statistic, true or false]
+    ask: "Fact-check: 'Humans only use 10% of their brains.'"
+    steps:
+      - Split the text into atomic, checkable claims.
+      - For each claim, search for the original source and authoritative references.
+      - Compare numbers, dates and wording exactly.
+      - Label each claim (supported, partly supported, contradicted, unverified) with the evidence.
+      - Give a corrected version when a claim is wrong.
+    output: Table of claims with label, evidence and source; corrected statements.
+    checks: ["Each label quotes or links its evidence."]
+    mistakes: ["Treating many copies of one wrong source as confirmation."]
+
+  - name: deep-research-report
+    desc: Produces a thorough research report on a broad question using many sources, structured synthesis and citations. Use for market overviews, technology landscapes, policy questions and literature-style research.
+    triggers: [deep research, comprehensive report, in-depth research, research report, landscape analysis]
+    ask: "Write a deep research report on the state of open-weight AI models in 2026."
+    effort: high
+    tier: T5
+    tools: [web_search, web_fetch, artifact_create, file_write]
+    steps:
+      - Define the scope, sub-questions and what the reader will decide with the report.
+      - Plan parallel research threads (one per sub-question) and collect 15 to 40 sources.
+      - Extract facts into notes with citations; resolve conflicts explicitly.
+      - Synthesize findings by theme, not by source; add comparison tables.
+      - Write an executive summary, findings, implications and open questions; cite everything.
+    output: A structured report (document artifact) with executive summary, sections, tables and sources.
+    checks: ["Each sub-question is answered or marked open.", "Recent sources are included."]
+    mistakes: ["Listing sources one after another without synthesis."]
+
+  - name: source-evaluation
+    desc: Judges how reliable a source is (authority, evidence, bias, recency, corroboration). Use when sources disagree or when a claim comes from an unfamiliar site.
+    triggers: [is this source reliable, credible source, trustworthy, bias of source]
+    ask: "Is this website a reliable source on vaccine safety?"
+    effort: low
+    tier: T2
+    steps:
+      - Identify the author or organization and their expertise.
+      - Check the evidence (data, citations, methodology).
+      - Check for conflicts of interest, bias and the date.
+      - Look for corroboration from independent reliable sources.
+      - Give a reliability rating with reasons.
+    output: Rating (high, medium, low) with reasons and better sources if needed.
+    checks: ["The rating is explained with specific evidence."]
+    mistakes: ["Judging a source by its design or popularity."]
+
+  - name: citation-formatting
+    desc: Formats references and in-text citations in APA, MLA, Chicago, IEEE, Harvard or BibTeX correctly. Use for papers, theses and reports.
+    triggers: [cite, citation, APA, MLA, IEEE format, bibliography, BibTeX]
+    ask: "Format these 5 sources in APA 7th edition."
+    effort: low
+    tier: T1
+    tools: [web_search]
+    steps:
+      - Identify the style and edition.
+      - Collect full metadata for each source (verify missing details online).
+      - Format each reference and its in-text form.
+      - Sort and present as the style requires.
+    output: Formatted reference list and in-text examples.
+    checks: ["No invented metadata (DOIs, pages, dates)."]
+    mistakes: ["Making up a DOI."]
+
+  - name: competitive-analysis
+    desc: Compares a product or company with competitors on features, pricing, positioning, strengths and weaknesses. Use for strategy, product planning and investor materials.
+    triggers: [competitors, competitive analysis, compare companies, market positioning]
+    ask: "Compare our note-taking app with Notion, Obsidian and Evernote."
+    effort: high
+    tools: [web_search, web_fetch, artifact_create]
+    steps:
+      - Define the comparison criteria that matter to customers.
+      - Research each competitor from official pages and reviews with dates.
+      - Build a comparison table with sourced facts.
+      - Summarize strengths, weaknesses and gaps (opportunities).
+      - Recommend positioning moves.
+    output: Comparison table with sources, SWOT-style summary and recommendations.
+    checks: ["Pricing and features are dated and sourced."]
+    mistakes: ["Comparing against outdated competitor information."]
+
+  - name: market-sizing
+    desc: Estimates market size (TAM, SAM, SOM) top-down and bottom-up with stated assumptions and sources. Use for business plans, pitches and strategy.
+    triggers: [market size, TAM, SAM, SOM, how big is the market]
+    ask: "Estimate the market size for AI tutoring apps in South Korea."
+    effort: high
+    tools: [web_search, web_fetch, code_exec]
+    steps:
+      - Define the market precisely (customers, product, geography, year).
+      - "Top-down: start from published totals and narrow with percentages (cite sources)."
+      - "Bottom-up: number of customers times price times purchase frequency."
+      - Compare both and explain the gap; give a range.
+      - List key assumptions and their sensitivity.
+    output: TAM, SAM, SOM with both methods, ranges and assumptions table.
+    checks: ["Both methods computed and compared.", "Arithmetic checked with code."]
+    mistakes: ["Using one big top-down number without narrowing."]
+
+  - name: literature-matrix
+    desc: Builds a literature matrix that compares studies by question, method, sample, findings and limitations. Use for theses, systematic reviews and comparing evidence.
+    triggers: [literature matrix, compare studies, evidence table, review table]
+    ask: "Create a literature matrix of 10 studies on remote work and productivity."
+    effort: high
+    tools: [web_search, web_fetch, artifact_create]
+    steps:
+      - Define columns (citation, question, method, sample, key findings, limitations, quality).
+      - Find and read relevant studies.
+      - Fill each row from the paper itself.
+      - Summarize patterns, conflicts and gaps below the table.
+    output: Matrix table (spreadsheet or document) with a synthesis paragraph.
+    checks: ["Each row comes from reading the paper, not the abstract only."]
+    mistakes: ["Mixing study quality levels without noting them."]
+
+  - name: news-synthesis
+    desc: Summarizes recent news on a topic from several outlets, separating facts from opinions and noting disagreements. Use for briefings, current events questions and monitoring.
+    triggers: [latest news, what happened, news about, recent developments, briefing]
+    ask: "What happened this week in AI regulation in the EU?"
+    effort: medium
+    tier: T2
+    steps:
+      - Search recent coverage with dates; include several outlets.
+      - Extract verified facts (who, what, when) and separate opinions.
+      - Note where outlets disagree and why.
+      - Write a concise briefing with dates and sources.
+    output: Briefing with dated facts, disagreements and sources.
+    checks: ["All items are from the requested time window."]
+    mistakes: ["Presenting one outlet's interpretation as fact."]
+
+  - name: academic-search
+    desc: Finds scholarly papers on a topic using academic search sources and returns verified citations with summaries. Use for students and researchers looking for papers.
+    triggers: [find papers, academic sources, scholarly articles, research papers on, google scholar]
+    ask: "Find 5 recent peer-reviewed papers on LLM routing and summarize them."
+    steps:
+      - Turn the topic into precise search terms and synonyms.
+      - Search arXiv, Semantic Scholar, publisher sites and conference proceedings.
+      - Verify each paper exists (title, authors, venue, year, link).
+      - Summarize each in 2 to 3 sentences with its main result.
+    output: List of verified papers with links and summaries.
+    checks: ["Every paper was verified at its source link."]
+    mistakes: ["Inventing plausible-looking papers."]
+
+  - name: interview-synthesis
+    desc: Synthesizes user interviews or qualitative notes into themes, quotes, pain points and opportunities. Use for product research and UX studies.
+    triggers: [interview notes, user research, qualitative analysis, synthesize interviews, affinity mapping]
+    ask: "Synthesize these 8 customer interview transcripts into key themes."
+    effort: high
+    tools: [file_search, doc_ask, artifact_create]
+    steps:
+      - Read all notes; tag observations (needs, pains, behaviors, quotes).
+      - Cluster tags into themes; count how many participants mention each.
+      - Pick representative quotes (anonymized).
+      - Turn themes into insights and opportunities with confidence levels.
+    output: Themes table with counts and quotes, insights and opportunities.
+    checks: ["Quotes are verbatim and anonymized.", "Counts per theme are given."]
+    mistakes: ["Overweighting one memorable participant."]
+
+  - name: trend-analysis
+    desc: Identifies and explains trends over time using data and sources, separating signal from hype. Use for market, technology, social and search-interest trends.
+    triggers: [trend, trending, growth over time, is it growing, rising popularity]
+    ask: "Is interest in electric bikes growing in Europe? Show the trend."
+    tools: [web_search, web_fetch, code_exec, chart_render]
+    steps:
+      - Define the measure and time window.
+      - Collect dated data points from reliable sources.
+      - Chart the series and compute growth rates.
+      - Explain drivers and note uncertainty or hype.
+    output: Chart, growth numbers, explanation and sources.
+    checks: ["Data points are dated and sourced."]
+    mistakes: ["Calling two data points a trend."]
+
+  - name: due-diligence
+    desc: Runs a structured due diligence checklist on a company, vendor, investment or partner using public information. Use before deals, partnerships and major purchases.
+    triggers: [due diligence, vet this company, background check company, vendor assessment]
+    ask: "Do due diligence on this software vendor before we sign a contract."
+    effort: high
+    tier: T5
+    tools: [web_search, web_fetch, artifact_create]
+    avoid: ["Researching private individuals' personal lives (decline)."]
+    steps:
+      - Define what the decision is and the key risks to check.
+      - Check legal status, ownership, financial signals, reputation, security and compliance claims.
+      - Check customer reviews, incidents and litigation news.
+      - Summarize red flags, green flags and open questions to ask the counterparty.
+    output: Due diligence report with checklist results and sources.
+    checks: ["Only public, business-relevant information is used."]
+    mistakes: ["Relying on the company's own marketing as evidence."]
+
+  - name: comparison-tables
+    desc: Builds accurate side-by-side comparison tables of products, options or technologies with sourced values. Use when the user wants to compare several things on the same criteria.
+    triggers: [comparison table, compare side by side, vs, which is better, feature comparison]
+    ask: "Compare the top 4 note-taking apps in a table: price, offline mode, sync, AI features."
+    effort: medium
+    tier: T2
+    tools: [web_search, web_fetch]
+    steps:
+      - Fix the criteria and units with the user's priorities.
+      - Fill each cell from current official sources; mark unknowns.
+      - Keep the same unit and date for all values.
+      - Add a short summary of who should choose what.
+    output: Comparison table with sources and a recommendation by use case.
+    checks: ["Every cell is sourced or marked unknown."]
+    mistakes: ["Mixing prices from different dates or currencies."]
+
+  - name: patent-search-basics
+    desc: Searches public patent databases for prior art and explains patent documents in plain words (not legal advice). Use for inventors checking novelty and for understanding patents.
+    triggers: [patent, prior art, patent search, is this patented]
+    ask: "Is there prior art for a smart water bottle that tracks intake with a weight sensor?"
+    effort: high
+    steps:
+      - Describe the invention's key features as search concepts.
+      - Search Google Patents, Espacenet and similar with keywords and classifications.
+      - Review the closest results (claims, dates, status).
+      - Summarize overlaps and differences; recommend consulting a patent attorney.
+    output: List of closest patents with links, overlap notes, and a not-legal-advice note.
+    checks: ["Patent numbers and dates are verified."]
+    mistakes: ["Judging novelty from titles only."]

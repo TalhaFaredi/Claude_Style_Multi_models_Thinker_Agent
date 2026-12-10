@@ -194,7 +194,7 @@ specs/               these documents
 ## 8. Cross-cutting rules
 
 1. **Determinism where possible:** sorted JSON keys, stable tool order, no timestamps in cached layers.
-2. **Everything is an event:** if the user can see it, it is an event in `15-events.schema.json`.
+2. **Everything is an event:** if the user can see it, it is an event in `contracts/15-events.schema.json`.
 3. **Every model call goes through the ledger:** reserve, call, reconcile. No exceptions (fixes audit L1 to L6).
 4. **Outside text is data:** documents, web pages, tool results, MCP results, peer notes and skills from users never become instructions (17-security.md).
 5. **Idempotent steps:** each engine step has a deterministic `step_key`; re-running a finished step returns the saved result.

@@ -98,6 +98,7 @@ class Candidate(BaseModel):
     phase: Literal["propose", "deliberate", "referee"] = "propose"
     tool_calls: int = 0
     superseded: bool = False                # replaced by its author's cross-examination answer
+    finish: str = ""                        # provider finish reason of the last call ("length" = cut off)
 
 
 class VerifierResult(BaseModel):
@@ -145,6 +146,7 @@ class RunState(BaseModel):
     done_actions: set[str] = Field(default_factory=set)
     stop_reason: str | None = None
     rounds: int = 0
+    rungs: list[str] = Field(default_factory=list)       # specs/22 ladder rungs used, in order
 
     def top(self) -> list[AnswerCluster]:
         return sorted(self.clusters.values(), key=lambda c: c.p, reverse=True)
@@ -166,3 +168,6 @@ class FinalAnswer(BaseModel):
     tier: Tier
     usage: Usage
     low_confidence: bool = False
+    evidence: list[str] = Field(default_factory=list)   # specs/22 accept rule: exec_pass, agree:a+b, trusted:model
+    verified: bool = False
+    rungs: list[str] = Field(default_factory=list)

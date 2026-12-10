@@ -6,7 +6,7 @@ How the system knows every model (price, context, features), which models it use
 
 Source of truth: OpenRouter `GET /api/v1/models`, synced every 6 hours by the scheduler, plus a hand-written overlay file `config/models.overlay.yaml`.
 
-Stored per model (table `models`, see 12-data-model.sql):
+Stored per model (table `models`, see contracts/13-data-model.sql):
 
 | Field | From | Notes |
 |---|---|---|

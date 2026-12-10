@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 
 from app import sandbox
+from app.skills import library
 from app.engine.run import HiveRun
 
 CODE_EXEC = {"type": "function", "function": {
@@ -32,13 +33,34 @@ CHECKPOINT = {"type": "function", "function": {
                    "properties": {"summary": {"type": "string", "maxLength": 400}}}}}
 
 
-def specs_for(strategy: str, *, sandbox_ok: bool, bus_on: bool) -> list[dict]:
-    """Tools for a proposer. code_exec for strategies that compute; bus tools when the bus is on. Sorted by name (L1 rule)."""
+LOAD_SKILL = {"type": "function", "function": {
+    "name": "load_skill",
+    "description": "Load the full procedure of one skill from the shortlist (steps, output format, quality checks). "
+                   "Load a skill once, before starting, only if it clearly fits. At most 2 skills.",
+    "parameters": {"type": "object", "additionalProperties": False, "required": ["name"],
+                   "properties": {"name": {"type": "string", "maxLength": 64}}}}}
+SEARCH_SKILLS = {"type": "function", "function": {
+    "name": "search_skills",
+    "description": "Search the skill library when the task needs a procedure that is not in the shortlist.",
+    "parameters": {"type": "object", "additionalProperties": False, "required": ["query"],
+                   "properties": {"query": {"type": "string", "maxLength": 300}}}}}
+SKILL_RESOURCE = {"type": "function", "function": {
+    "name": "skill_resource",
+    "description": "Read a file inside a loaded skill's folder (references, templates).",
+    "parameters": {"type": "object", "additionalProperties": False, "required": ["name", "path"],
+                   "properties": {"name": {"type": "string", "maxLength": 64}, "path": {"type": "string", "maxLength": 200}}}}}
+
+
+def specs_for(strategy: str, *, sandbox_ok: bool, bus_on: bool, skills_on: bool = False) -> list[dict]:
+    """Tools for a proposer. code_exec for strategies that compute; bus tools when the bus is on; skill tools when a
+    shortlist is shown. Sorted by name (L1 rule)."""
     tools = []
     if sandbox_ok:
         tools.append(CODE_EXEC)
     if bus_on:
         tools += [SHARE_INSIGHT, CHECKPOINT]
+    if skills_on:
+        tools += [LOAD_SKILL, SEARCH_SKILLS, SKILL_RESOURCE]
     return sorted(tools, key=lambda t: t["function"]["name"])
 
 
@@ -66,6 +88,15 @@ async def execute(run: HiveRun, agent_id: str, name: str, raw_args: str, offered
         ok, why = await run.bus.publish(agent_id, str(args.get("kind", "fact")), str(args.get("text", "")),
                                         confidence=float(args.get("confidence", 0.6) or 0.6), phase=phase)
         text = "Shared with the team." if ok else f"Not shared: {why}."
+    elif name == "load_skill":
+        text = run.skill_slots.setdefault(agent_id, library.ActiveSkills()).load(str(args.get("name", "")))
+        await run.event("agent.progress", {"agent_id": agent_id, "text": f"using skill {args.get('name', '')}"[:120]})
+    elif name == "search_skills":
+        found = library.search(str(args.get("query", "")))
+        text = "\n".join(c.line() for c in found) or "No matching skill."
+    elif name == "skill_resource":
+        content = library.resource(str(args.get("name", "")), str(args.get("path", "")))
+        text = content if content is not None else "No such file in that skill."
     elif name == "checkpoint":
         await run.bus.publish(agent_id, "subresult", str(args.get("summary", ""))[:280], confidence=0.5, phase=phase)
         text = "Checkpoint recorded."

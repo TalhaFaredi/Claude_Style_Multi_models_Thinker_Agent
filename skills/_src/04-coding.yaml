@@ -1,0 +1,239 @@
+category: coding
+license: Apache-2.0
+defaults: {effort: medium, tier: T2, roles: "proposer worker", tools: [code_exec, file_read, file_write]}
+shared_checks:
+  - "The code was actually run (tests or a smoke run) before saying it works."
+skills:
+  - name: clean-code
+    desc: Writes readable, maintainable code with clear names, small functions and no surprises. Use whenever writing new code or a function the user will keep, in any language.
+    triggers: [write a function, write code that, clean code, readable, maintainable]
+    ask: "Write a Python function that groups a list of orders by customer and sums totals."
+    steps:
+      - Clarify inputs, outputs and edge cases (empty input, invalid values) in one line each.
+      - Write the simplest correct solution; prefer standard library and clear names.
+      - Keep functions short with one job; avoid hidden global state.
+      - Add type hints and a short docstring; handle errors explicitly.
+      - Write 3 to 5 quick tests and run them.
+    output: The code in one block, then the tests and their result.
+    checks: ["Names say what things are.", "Edge cases from step 1 are handled and tested."]
+    mistakes: ["Clever one-liners that hide bugs.", "Catching all exceptions silently."]
+
+  - name: code-review
+    desc: Reviews code for bugs, security issues, readability and design, with prioritized, actionable comments. Use when the user shares a diff, pull request or file and asks for feedback.
+    triggers: [review my code, code review, PR review, pull request, what's wrong with this code]
+    ask: "Review this pull request for bugs and security issues."
+    steps:
+      - Understand the intent (what should this change do?) and the context.
+      - Check correctness first (logic, edge cases, error handling, concurrency).
+      - Check security (input validation, injection, secrets, authz) and performance hot spots.
+      - Check readability, tests and consistency with the codebase.
+      - Write comments ranked blocker, should-fix, nit; each with a concrete suggestion.
+    output: A short verdict, then comments grouped by severity with file and line references.
+    checks: ["Each blocker explains the failure scenario.", "Suggestions include code where helpful."]
+    mistakes: ["Spending most comments on style while missing a logic bug."]
+
+  - name: systematic-debugging
+    desc: Finds the root cause of bugs with a reproduce, isolate, hypothesize, test loop instead of guessing. Use for errors, crashes, wrong outputs, flaky tests and performance regressions.
+    triggers: [bug, error, crash, not working, exception, traceback, debug, returns 500, only in production, flask app, why does it fail]
+    ask: "My Flask app returns 500 on /login only in production. Help me debug it."
+    effort: high
+    tier: T3
+    steps:
+      - Reproduce the bug reliably; write the exact steps, input and observed vs expected output.
+      - Read the full error and stack trace; locate the failing line.
+      - Form 2 to 3 hypotheses and the cheapest experiment to tell them apart.
+      - Run experiments (logs, prints, a minimal test) one change at a time.
+      - Fix the root cause, add a regression test, and run the full test suite.
+    output: Root cause in one sentence, the fix, and the regression test.
+    checks: ["The regression test fails before the fix and passes after."]
+    mistakes: ["Changing several things at once.", "Fixing the symptom (catching the exception) not the cause."]
+
+  - name: test-driven-development
+    desc: Builds features test-first with a red, green, refactor cycle. Use for new features, bug fixes with clear expected behavior, and when the user asks for TDD.
+    triggers: [TDD, test first, write tests first, red green refactor]
+    ask: "Use TDD to implement a function that validates email addresses."
+    steps:
+      - Write one failing test for the smallest behavior; run it and see it fail.
+      - Write the minimum code to pass; run tests.
+      - Refactor while keeping tests green.
+      - Repeat for the next behavior, including edge cases and errors.
+      - Finish with the full suite passing and a short list of covered behaviors.
+    output: Final code, final tests, and the list of behaviors covered.
+    checks: ["Each test was seen failing before its code existed."]
+    mistakes: ["Writing many tests at once and then all the code."]
+
+  - name: code-generation
+    desc: Generates complete, runnable programs, scripts and modules from a description, with setup instructions. Use when the user wants working code for a task, tool or small app.
+    triggers: [write a script, build a program, generate code, create a tool, make an app]
+    ask: "Write a Python script that renames all photos in a folder by their date taken."
+    steps:
+      - Restate requirements, inputs, outputs and environment (language, versions, OS).
+      - Design the structure (files, functions) before writing.
+      - Write complete code with imports, configuration and error messages.
+      - Run it in the sandbox on sample data; fix issues.
+      - Give run instructions and dependencies (requirements or package.json).
+    output: Code files, how to run, and sample output from the actual run.
+    checks: ["The code ran in the sandbox on sample input.", "Dependencies are listed with versions."]
+    mistakes: ["Leaving placeholders like TODO in delivered code."]
+
+  - name: refactoring
+    desc: Improves code structure without changing behavior, protected by tests. Use for messy, duplicated or long code, before adding features, or when the user asks to clean up.
+    triggers: [refactor, clean up this code, simplify, duplicate code, too long function]
+    ask: "Refactor this 200-line function into smaller pieces without changing behavior."
+    steps:
+      - Add or confirm characterization tests that capture current behavior.
+      - Identify smells (duplication, long functions, deep nesting, unclear names).
+      - Apply small, named refactorings one at a time, running tests after each.
+      - Keep public interfaces stable unless the user agrees to change them.
+      - Summarize changes and remaining debt.
+    output: Refactored code, test results, and a change summary.
+    checks: ["Tests pass before and after with identical behavior."]
+    mistakes: ["Mixing refactoring with feature changes in one step."]
+
+  - name: unit-testing
+    desc: Writes focused unit tests with good coverage of normal, edge and error cases using the project's framework. Use when adding tests to existing code or improving coverage.
+    triggers: [unit tests, write tests, pytest, jest, test coverage, vitest]
+    ask: "Write pytest tests for this date parsing function."
+    steps:
+      - List behaviors to test, including edge cases and error paths.
+      - Use the project's framework and conventions (fixtures, mocks only at boundaries).
+      - Write one assertion focus per test with descriptive names.
+      - Run tests and coverage; add tests for uncovered branches that matter.
+      - Remove flaky time or network dependencies with fakes.
+    output: Test file(s), run output, and coverage summary.
+    checks: ["Tests fail when the code is deliberately broken (spot-check one)."]
+    mistakes: ["Testing implementation details instead of behavior.", "Mocking the thing under test."]
+
+  - name: property-based-testing
+    desc: Finds edge-case bugs by testing properties over many generated inputs (Hypothesis, fast-check). Use for parsers, data transformations, algorithms and serialization code.
+    triggers: [property-based, hypothesis library, fuzz, fast-check, invariants test]
+    ask: "Add property-based tests for my JSON encoder and decoder round trip."
+    effort: high
+    steps:
+      - Identify properties (round trip, invariants, idempotence, comparison with a reference).
+      - Write generators for valid inputs, including edge values.
+      - Run with many examples; shrink and record any failing case.
+      - Fix bugs and keep failing examples as regression tests.
+    output: Property tests, any found failures with minimal examples, and fixes.
+    checks: ["Generators cover edge values (empty, unicode, large numbers)."]
+    mistakes: ["Properties that restate the implementation."]
+
+  - name: performance-optimization
+    desc: Speeds up slow code by measuring first, finding hot spots, and applying targeted fixes. Use for slow scripts, endpoints, queries, memory problems and high bills.
+    triggers: [slow, optimize, performance, speed up, memory usage, latency, make it faster, takes minutes, pandas slow, speed it up]
+    ask: "This pandas script takes 10 minutes on 1 million rows. Make it faster."
+    effort: high
+    steps:
+      - Measure the baseline (time, memory) on realistic input.
+      - Profile to find where time is spent (cProfile, py-spy, EXPLAIN ANALYZE, browser profiler).
+      - Fix the biggest hot spot first (algorithm, I/O batching, vectorization, caching, indexes).
+      - Re-measure and confirm results are unchanged.
+      - Stop when the target is met; report before and after numbers.
+    output: Baseline, profile findings, changes, and after numbers.
+    checks: ["Outputs are identical before and after.", "Speedup is measured, not guessed."]
+    mistakes: ["Optimizing code that is not the bottleneck."]
+
+  - name: complexity-analysis
+    desc: Analyzes time and space complexity of algorithms and suggests better ones. Use for algorithm questions, interview prep and code that must scale.
+    triggers: [big O, time complexity, space complexity, scale, efficient algorithm]
+    ask: "What is the time complexity of this nested loop, and can it be faster?"
+    tools: [code_exec]
+    steps:
+      - Identify the input size variables.
+      - Count operations for loops, recursion (recurrence relation) and data structure calls.
+      - State best, average and worst case as needed.
+      - Suggest a better algorithm or structure if one exists, with its complexity.
+      - Confirm empirically by timing at 2 to 3 input sizes.
+    output: Complexity with justification, improvement, and timing evidence.
+    checks: ["Hidden costs (string concatenation, list membership) are counted."]
+    mistakes: ["Ignoring the cost of library calls inside loops."]
+
+  - name: api-design
+    desc: Designs clean REST or RPC APIs with resources, payloads, errors, pagination, versioning and auth. Use when creating or reviewing an API or webhook contract.
+    triggers: [design an API, REST endpoints, API contract, OpenAPI, endpoint design]
+    ask: "Design a REST API for a to-do app with users, lists and items."
+    tools: [file_write]
+    steps:
+      - List resources and their relations; name them as plural nouns.
+      - Define endpoints with methods, request and response schemas, and status codes.
+      - Define errors (shape, codes), pagination, filtering, idempotency and rate limits.
+      - Define authentication and authorization per endpoint.
+      - Write an OpenAPI 3.1 document and example requests.
+    output: Endpoint table, schemas, and an OpenAPI YAML file.
+    checks: ["Every endpoint has success and error responses.", "Write endpoints say how retries are made safe."]
+    mistakes: ["Verbs in URLs for normal CRUD.", "Inconsistent naming across endpoints."]
+
+  - name: error-handling
+    desc: Designs robust error handling, retries, timeouts and user-facing error messages. Use when code talks to networks, files or users, or when failures are not handled well.
+    triggers: [error handling, retry, timeout, exceptions, fail gracefully, resilience]
+    ask: "Add proper error handling and retries to this function that calls an external API."
+    steps:
+      - List failure modes (network, timeouts, bad input, partial failure, rate limits).
+      - "Decide per failure: retry (with backoff and limits), fail fast, or degrade gracefully."
+      - Use specific exception types; never swallow errors silently; log with context.
+      - Make user-facing messages clear and actionable without leaking internals.
+      - Test failure paths with fakes.
+    output: Updated code with a failure table and tests for failure paths.
+    checks: ["Retries are bounded and only for safe operations."]
+    mistakes: ["Retrying non-idempotent writes and creating duplicates."]
+
+  - name: code-documentation
+    desc: Writes docstrings, README files, usage examples and architecture notes that help others use and maintain code. Use when documenting a module, library or project.
+    triggers: [document this code, docstrings, README, usage guide, comments]
+    ask: "Write a README for my CLI tool with install and usage examples."
+    tools: [file_read, file_write, code_exec]
+    steps:
+      - Identify the audience (users or maintainers) and what they need first.
+      - Write a one-paragraph overview, install steps and a minimal working example.
+      - Document public functions (purpose, parameters, returns, errors, example).
+      - Run the examples to make sure they work.
+      - Add troubleshooting for common errors.
+    output: README or docstrings with tested examples.
+    checks: ["Every example was executed successfully."]
+    mistakes: ["Comments that repeat the code instead of explaining why."]
+
+  - name: regex-crafting
+    desc: Writes, explains and tests regular expressions for matching, extraction and validation. Use when the user needs a regex or wants one explained or fixed.
+    triggers: [regex, regular expression, pattern match, extract with regex]
+    ask: "Write a regex that extracts all dates like 2026-12-10 from text."
+    effort: low
+    tools: [code_exec]
+    steps:
+      - Collect positive and negative examples (at least 5 each).
+      - Write the pattern with anchors and groups; prefer readable verbose mode for complex ones.
+      - Test against all examples in code_exec.
+      - Explain each part in plain words.
+      - Warn about catastrophic backtracking if nested quantifiers exist.
+    output: The pattern, the explanation, and the test results.
+    checks: ["All positive examples match and all negative ones do not."]
+    mistakes: ["Using regex to parse HTML or nested structures."]
+
+  - name: concurrency-async
+    desc: Writes correct concurrent and asynchronous code (asyncio, threads, promises), avoiding races and deadlocks. Use for parallel I/O, background jobs and performance via concurrency.
+    triggers: [async, asyncio, concurrency, threads, race condition, parallel requests, concurrently, fetch urls, at a time, parallel http]
+    ask: "Fetch 100 URLs concurrently in Python with a limit of 10 at a time."
+    effort: high
+    steps:
+      - Decide the model (async I/O, threads, processes) based on I/O vs CPU work.
+      - Limit concurrency (semaphores, pools) and add timeouts.
+      - Protect shared state (locks, queues, immutable data).
+      - Handle cancellation and errors so one failure does not hang everything.
+      - Test with fakes that add random delays.
+    output: Code with concurrency limits, timeouts and error handling, plus a test.
+    checks: ["No unbounded task creation.", "Cancellation leaves no dangling tasks."]
+    mistakes: ["Blocking calls inside async code.", "Shared mutable state without protection."]
+
+  - name: dependency-upgrades
+    desc: Plans and performs library and framework upgrades safely with changelog review and tests. Use for outdated packages, security advisories and major version migrations.
+    triggers: [upgrade dependencies, update packages, major version, security advisory, outdated]
+    ask: "Upgrade my project from React 18 to React 19 safely."
+    tools: [web_search, web_fetch, code_exec, file_read, file_write]
+    steps:
+      - List current versions and target versions; read official changelogs and migration guides.
+      - Note breaking changes that affect this codebase (search for used APIs).
+      - Upgrade one major dependency at a time; run tests and type checks.
+      - Fix breakages; update lock files.
+      - Summarize changes, risks and anything needing manual testing.
+    output: Upgrade plan, code changes, test results, and remaining risks.
+    checks: ["Lock file updated and tests pass."]
+    mistakes: ["Upgrading everything at once so failures cannot be traced."]

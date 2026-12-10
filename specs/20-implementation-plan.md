@@ -225,7 +225,7 @@ Global rules for every step:
 - **Files:** `prompts/__init__.py` (port v3 loader), `prompts/hive/*.md` (from `specs/prompts/`).
 - **Functions:** `render(name: str, **values) -> str`, `version(name) -> str` (sha256 of file), `catalog() -> list[PromptInfo]`.
 - **Tests:** missing placeholder raises; every prompt file renders with its documented placeholders (`tests/test_prompts.py` parses the header comment listing placeholders).
-- **Done when:** `GET /api/prompts` (kept for transparency) lists v4 prompts.
+- **Done when:** `GET /v1/prompts` (the v3 prompt viewer, kept for transparency) lists v4 prompts with versions.
 
 ### P3.2 Context builder (cache-aligned)
 
