@@ -1,0 +1,125 @@
+{
+  "items": 16,
+  "systems": {
+    "single:deepseek/deepseek-v4.1-flash-1017": {
+      "accuracy": 0.625,
+      "ci95": [
+        0.375,
+        0.875
+      ],
+      "correct": 10,
+      "usd_total": 0.046702,
+      "usd_per_item": 0.002918875,
+      "usd_per_solved": 0.0046702,
+      "tokens_out_per_item": 5516.6875,
+      "seconds_p50": 24.8,
+      "estimated_costs": 1,
+      "errors": 0,
+      "vs_reference": {
+        "reference_only_right": 2,
+        "this_only_right": 1,
+        "mcnemar_chi2": 0.0,
+        "accuracy_diff_ref_minus_this": 0.0625,
+        "diff_ci95": [
+          -0.125,
+          0.25
+        ]
+      }
+    },
+    "single:anthropic/claude-sonnet-5.5": {
+      "accuracy": 0.875,
+      "ci95": [
+        0.6875,
+        1.0
+      ],
+      "correct": 14,
+      "usd_total": 0.317348,
+      "usd_per_item": 0.01983425,
+      "usd_per_solved": 0.022667714285714288,
+      "tokens_out_per_item": 1944.4375,
+      "seconds_p50": 11.1,
+      "estimated_costs": 0,
+      "errors": 0,
+      "vs_reference": {
+        "reference_only_right": 0,
+        "this_only_right": 3,
+        "mcnemar_chi2": 1.3333333333333333,
+        "accuracy_diff_ref_minus_this": -0.1875,
+        "diff_ci95": [
+          -0.375,
+          0.0
+        ]
+      }
+    },
+    "single:openai/gpt-6.1-sol": {
+      "accuracy": 0.5,
+      "ci95": [
+        0.25,
+        0.75
+      ],
+      "correct": 8,
+      "usd_total": 0.166046,
+      "usd_per_item": 0.010377875,
+      "usd_per_solved": 0.02075575,
+      "tokens_out_per_item": 1010.25,
+      "seconds_p50": 19.5,
+      "estimated_costs": 0,
+      "errors": 0,
+      "vs_reference": {
+        "reference_only_right": 3,
+        "this_only_right": 0,
+        "mcnemar_chi2": 1.3333333333333333,
+        "accuracy_diff_ref_minus_this": 0.1875,
+        "diff_ci95": [
+          0.0,
+          0.375
+        ]
+      }
+    },
+    "ladder-open": {
+      "accuracy": 0.6875,
+      "ci95": [
+        0.4375,
+        0.875
+      ],
+      "correct": 11,
+      "usd_total": 0.264976,
+      "usd_per_item": 0.016561,
+      "usd_per_solved": 0.024088727272727272,
+      "tokens_out_per_item": 11286.125,
+      "seconds_p50": 64.3,
+      "estimated_costs": 2,
+      "errors": 0,
+      "vs_reference": {
+        "reference_only_right": 1,
+        "this_only_right": 1,
+        "mcnemar_chi2": 0.5,
+        "accuracy_diff_ref_minus_this": 0.0,
+        "diff_ci95": [
+          -0.1875,
+          0.1875
+        ]
+      }
+    },
+    "ladder-max": {
+      "accuracy": 0.6875,
+      "ci95": [
+        0.4375,
+        0.875
+      ],
+      "correct": 11,
+      "usd_total": 0.265568,
+      "usd_per_item": 0.016598,
+      "usd_per_solved": 0.024142545454545458,
+      "tokens_out_per_item": 13358.625,
+      "seconds_p50": 77.5,
+      "estimated_costs": 2,
+      "errors": 0
+    }
+  },
+  "pareto_front": [
+    "single:deepseek/deepseek-v4.1-flash-1017",
+    "single:anthropic/claude-sonnet-5.5",
+    "ladder-open"
+  ]
+}

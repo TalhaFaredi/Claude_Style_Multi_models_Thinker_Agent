@@ -66,3 +66,21 @@ What this shows, honestly:
 5. Spend for all live runs in this session: about $2.80 of the $5 key limit.
 
 Most useful next steps for accuracy: per-cluster calibration from dev labels (P11), a stronger first proposal on hard items (triage put 22 of 30 AIME problems in T2, single model), and the self-consistency and router baselines (P12.2).
+
+## v4.1 cascade-first (specs/22), built 2026-12-10, engine tag `v4.1-frozen`
+
+Built: `engine/ladder.py` (R1 to R5), the evidence accept rule (`readout.evidence`: exec pass, cross-family agreement, trusted model; a failed exec check vetoes), no same-model retry after an empty answer, in-flight costs counted against the cap, `solver_order` and specialists in `config/roles.yaml`, the `ladder` block in `config/hive.yaml`, R1 reasoning budget 9,000 tokens, eval systems `ladder-open`, `ladder-max`, `cascade:`, `sc3:`, learning frozen during eval runs. The 319-skill library (`skills/`) is wired in: BM25 shortlist in layer L5, `load_skill`, `search_skills`, `skill_resource`, preload only on a trigger-phrase match. `GET /v1/prompts` added. 261 offline tests pass, including the 6 tests of specs/22 section 5.
+
+### Held-out run: HMMT February 2026 (frozen engine, learning frozen, no fixes after results)
+
+Stopped at the OpenRouter credit limit after 16 of 33 problems finished for all five systems (2 refused calls excluded, not counted as wrong). Full table: `eval-results/hmmt2026-clean.md`.
+
+| System | Correct (16) | $ per problem |
+|---|---|---|
+| Claude Sonnet 5.5 | 14 | 0.0198 |
+| Ladder-Max | 11 | 0.0166 |
+| Ladder-Open | 11 | 0.0166 |
+| DeepSeek V4.1 Flash alone | 10 | 0.0029 |
+| GPT-6.1 Sol | 8 | 0.0104 |
+
+Answers the ladders marked verified: 11 of 12 correct (91.7%). Unverified: 0 of 4 correct, so the label carries real information. Gates (specs/22 section 6): L1 accuracy part passes (11 vs GPT 8) but cost fails (160% of GPT, target 60%); L2 fails (11 vs DeepSeek 10, target +3; 5.7 times its cost, target 3); L3 fails (91.7%, target 98%). No difference here is statistically significant (16 problems).
