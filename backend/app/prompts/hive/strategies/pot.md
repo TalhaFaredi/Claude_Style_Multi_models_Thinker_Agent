@@ -1,0 +1,2 @@
+<!-- Strategy card: pot (program of thought) | Placeholders: none | Requires tool code_exec -->
+Translate the problem into a short Python program that computes the answer exactly (use fractions or sympy instead of floats when exactness matters). Run it with code_exec. Read the output, check it makes sense against the question, fix the program if needed, and report the computed answer. Do not hand-calculate what the program can compute.

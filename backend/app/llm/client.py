@@ -126,15 +126,22 @@ _ALWAYS_REASONS: set[str] = set()
 _NO_ANSWER_AT: set[tuple[str, str]] = set()
 
 
-def _body(info: ModelInfo, messages: list[dict], *, stream: bool, tools, temperature, max_tokens, thinking: str) -> dict:
+def _body(info: ModelInfo, messages: list[dict], *, stream: bool, tools, temperature, max_tokens, thinking: str,
+          reasoning_budget: int | None = None, session_id: str | None = None) -> dict:
+    """reasoning_budget (HIVE, spec 06 section 4): exact thinking tokens; max_tokens then becomes the answer reserve on top."""
     body: dict = {"model": info.api_id or info.id, "messages": _prepare_messages(info, messages), "stream": stream}
     max_tokens = max_tokens or 1024
     effective_thinking = "low" if thinking == "off" and info.id in _ALWAYS_REASONS else thinking
+    if reasoning_budget is not None and info.thinking and reasoning_budget <= 0 and info.id in _ALWAYS_REASONS:
+        reasoning_budget = 1024   # mandatory-reasoning models never get "none" (06 section 4 rule 2)
     if temperature is not None:
         body["temperature"] = temperature
     if max_tokens:
         # Reasoning tokens count against max_tokens: leave room for them or the visible answer is empty.
-        extra = {"low": 1024, "medium": 2048, "high": 4096}.get(effective_thinking, 0) if info.thinking else 0
+        if reasoning_budget is not None and info.thinking:
+            extra = max(0, reasoning_budget)
+        else:
+            extra = {"low": 1024, "medium": 2048, "high": 4096}.get(effective_thinking, 0) if info.thinking else 0
         body["max_tokens"] = max_tokens + extra
     if tools and info.tools:
         body["tools"] = tools
@@ -142,7 +149,11 @@ def _body(info: ModelInfo, messages: list[dict], *, stream: bool, tools, tempera
     if info.provider == "openrouter":
         body["usage"] = {"include": True}
         body.update(openrouter_privacy())
-        if info.thinking:
+        if session_id:
+            body["session_id"] = session_id[:128]   # sticky provider routing keeps the prompt cache warm (06 rule 7)
+        if info.thinking and reasoning_budget is not None:
+            body["reasoning"] = {"max_tokens": reasoning_budget, "exclude": False} if reasoning_budget > 0 else {"enabled": False}
+        elif info.thinking:
             body["reasoning"] = {"enabled": False} if effective_thinking == "off" else {"effort": effective_thinking}
     if stream:
         body["stream_options"] = {"include_usage": True}
@@ -427,7 +438,7 @@ async def complete(
     model: str, messages: list[dict], *, stage: str, ctx: CallContext | None = None, tools: list[dict] | None = None,
     temperature: float | None = None, max_tokens: int | None = None, thinking: str = "off", stream: bool = False,
     on_text=None, on_reasoning=None, on_reset=None, need_vision: bool = False, allow_fallback: bool = True, exclude: set[str] | None = None,
-    max_retries: int | None = None,
+    max_retries: int | None = None, reasoning_budget: int | None = None, session_id: str | None = None,
 ) -> ChatResult:
     """Run one model call with budget guard, retry, fallback, metering and logging."""
     ctx = ctx or CallContext()
@@ -447,7 +458,11 @@ async def complete(
         if thinking == "off" and info.id in _ALWAYS_REASONS and ctx.on_notice:
             await _maybe(ctx.on_notice("This model requires reasoning. Using its lowest thinking level within the approved budget."))
         effort = "off" if (info.id, thinking) in _NO_ANSWER_AT else thinking
-        body = _body(info, messages, stream=stream, tools=tools, temperature=temperature, max_tokens=max_tokens, thinking=effort)
+        budget = reasoning_budget
+        if budget and (info.id, f"budget:{budget}") in _NO_ANSWER_AT:
+            budget = int(budget * 0.5)   # this exact budget already ate the answer once in this process
+        body = _body(info, messages, stream=stream, tools=tools, temperature=temperature, max_tokens=max_tokens, thinking=effort,
+                     reasoning_budget=budget, session_id=session_id)
         try:
             res = await _call_with_retries(info, body, stream, on_text if stream else None, on_reasoning if stream else None, ctx, stage, on_reset, max_retries)
         except LLMError as e:
@@ -464,10 +479,13 @@ async def complete(
                 last_err = LLMError(f"{info.name} returned no answer: reasoning used the whole token allowance")
                 continue
             if res.finish == "length" or res.usage.reasoning:
-                _NO_ANSWER_AT.add((info.id, thinking))
+                _NO_ANSWER_AT.add((info.id, f"budget:{budget}" if budget else thinking))
+            retry_budget = int(budget * 0.5) if budget else None   # 06 section 4 rule 4: retry once with b* halved
             if ctx.on_notice:
-                await _maybe(ctx.on_notice("The model used its whole allowance on thinking; asking again without thinking."))
-            body = _body(info, messages, stream=stream, tools=tools, temperature=temperature, max_tokens=max_tokens, thinking="off")
+                await _maybe(ctx.on_notice("The model used its whole allowance on thinking; asking again with less thinking."
+                                           if retry_budget else "The model used its whole allowance on thinking; asking again without thinking."))
+            body = _body(info, messages, stream=stream, tools=tools, temperature=temperature, max_tokens=max_tokens, thinking="off",
+                         reasoning_budget=retry_budget, session_id=session_id)
             try:
                 res = await _call_with_retries(info, body, stream, on_text if stream else None, on_reasoning if stream else None, ctx, stage, on_reset, max_retries)
             except LLMError as e:

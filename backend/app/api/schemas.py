@@ -36,6 +36,11 @@ class TeamCfg(BaseModel):
         return d
 
 
+class HiveCfg(BaseModel):
+    """Optional HIVE controls (spec 03 section 4.2 user modes). Absent: derived from the Thinker settings."""
+    mode: Literal["auto", "fast", "think", "deep"] | None = None
+
+
 class RunRequest(BaseModel):
     id: str = Field(min_length=1, max_length=64)
     chatId: str = Field(min_length=1, max_length=64)
@@ -49,6 +54,7 @@ class RunRequest(BaseModel):
     budgetUsd: float = Field(default=0.25, ge=0.0, le=50.0)
     allowOver: bool = False
     retryOf: str | None = Field(default=None, max_length=64)
+    hive: HiveCfg | None = None
 
 
 class EstimateRequest(BaseModel):

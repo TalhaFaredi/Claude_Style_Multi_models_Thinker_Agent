@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinker.example.com/schemas/events/v4.json",
+  "title": "Thinker v4 run events (SSE data payloads)",
+  "description": "Every SSE message has id = Redis stream id, event = type, data = this JSON object. Frontend types are generated from this file (scripts/gen_event_types.ts). Unknown event types must be ignored by clients.",
+  "type": "object",
+  "required": ["v", "type", "run_id", "seq", "ts", "data"],
+  "properties": {
+    "v": {"const": 4},
+    "type": {"type": "string"},
+    "run_id": {"type": "string"},
+    "seq": {"type": "integer", "minimum": 0, "description": "Monotonic per run"},
+    "ts": {"type": "string", "format": "date-time"},
+    "data": {"type": "object"}
+  },
+  "oneOf": [
+    {"properties": {"type": {"const": "heartbeat"}, "data": {"type": "object", "maxProperties": 0}}},
+    {"properties": {"type": {"const": "run.started"}, "data": {"$ref": "#/$defs/RunStarted"}}},
+    {"properties": {"type": {"const": "run.triage"}, "data": {"$ref": "#/$defs/RunTriage"}}},
+    {"properties": {"type": {"const": "run.tier_selected"}, "data": {"$ref": "#/$defs/TierSelected"}}},
+    {"properties": {"type": {"const": "run.status"}, "data": {"$ref": "#/$defs/StatusLine"}}},
+    {"properties": {"type": {"const": "clarify.request"}, "data": {"$ref": "#/$defs/ClarifyRequest"}}},
+    {"properties": {"type": {"const": "permission.request"}, "data": {"$ref": "#/$defs/PermissionRequest"}}},
+    {"properties": {"type": {"const": "plan.proposed"}, "data": {"$ref": "#/$defs/PlanProposed"}}},
+    {"properties": {"type": {"const": "plan.updated"}, "data": {"$ref": "#/$defs/PlanUpdated"}}},
+    {"properties": {"type": {"const": "plan.approved"}, "data": {"$ref": "#/$defs/PlanApproved"}}},
+    {"properties": {"type": {"const": "task.updated"}, "data": {"$ref": "#/$defs/TaskUpdated"}}},
+    {"properties": {"type": {"const": "agent.started"}, "data": {"$ref": "#/$defs/AgentStarted"}}},
+    {"properties": {"type": {"const": "agent.progress"}, "data": {"$ref": "#/$defs/AgentProgress"}}},
+    {"properties": {"type": {"const": "agent.reasoning_summary"}, "data": {"$ref": "#/$defs/AgentProgress"}}},
+    {"properties": {"type": {"const": "agent.tool_call"}, "data": {"$ref": "#/$defs/ToolCall"}}},
+    {"properties": {"type": {"const": "agent.tool_result"}, "data": {"$ref": "#/$defs/ToolResult"}}},
+    {"properties": {"type": {"const": "agent.completed"}, "data": {"$ref": "#/$defs/AgentCompleted"}}},
+    {"properties": {"type": {"const": "candidate.added"}, "data": {"$ref": "#/$defs/CandidateAdded"}}},
+    {"properties": {"type": {"const": "verify.result"}, "data": {"$ref": "#/$defs/VerifyResult"}}},
+    {"properties": {"type": {"const": "readout.update"}, "data": {"$ref": "#/$defs/ReadoutUpdate"}}},
+    {"properties": {"type": {"const": "readout.decision"}, "data": {"$ref": "#/$defs/ReadoutDecision"}}},
+    {"properties": {"type": {"const": "bus.insight"}, "data": {"$ref": "#/$defs/BusInsight"}}},
+    {"properties": {"type": {"const": "answer.delta"}, "data": {"$ref": "#/$defs/TextDelta"}}},
+    {"properties": {"type": {"const": "answer.reset"}, "data": {"$ref": "#/$defs/AnswerReset"}}},
+    {"properties": {"type": {"const": "answer.completed"}, "data": {"$ref": "#/$defs/AnswerCompleted"}}},
+    {"properties": {"type": {"const": "artifact.created"}, "data": {"$ref": "#/$defs/ArtifactCreated"}}},
+    {"properties": {"type": {"const": "artifact.delta"}, "data": {"$ref": "#/$defs/ArtifactDelta"}}},
+    {"properties": {"type": {"const": "artifact.checked"}, "data": {"$ref": "#/$defs/ArtifactChecked"}}},
+    {"properties": {"type": {"const": "artifact.exported"}, "data": {"$ref": "#/$defs/ArtifactExported"}}},
+    {"properties": {"type": {"const": "file.status"}, "data": {"$ref": "#/$defs/FileStatus"}}},
+    {"properties": {"type": {"const": "cost.call"}, "data": {"$ref": "#/$defs/CostCall"}}},
+    {"properties": {"type": {"const": "cost.update"}, "data": {"$ref": "#/$defs/CostUpdate"}}},
+    {"properties": {"type": {"const": "budget.warning"}, "data": {"$ref": "#/$defs/BudgetWarning"}}},
+    {"properties": {"type": {"const": "run.completed"}, "data": {"$ref": "#/$defs/RunCompleted"}}},
+    {"properties": {"type": {"const": "run.failed"}, "data": {"$ref": "#/$defs/RunFailed"}}},
+    {"properties": {"type": {"const": "run.cancelled"}, "data": {"$ref": "#/$defs/RunCancelled"}}}
+  ],
+  "$defs": {
+    "Mode": {"enum": ["auto", "fast", "think", "deep", "agent"]},
+    "Tier": {"enum": ["T0", "T1", "T2", "T3", "T4", "T5"]},
+    "Usage": {
+      "type": "object",
+      "required": ["input_tokens", "output_tokens", "usd"],
+      "properties": {
+        "input_tokens": {"type": "integer", "minimum": 0},
+        "cached_tokens": {"type": "integer", "minimum": 0},
+        "output_tokens": {"type": "integer", "minimum": 0},
+        "reasoning_tokens": {"type": "integer", "minimum": 0},
+        "usd": {"type": "number", "minimum": 0},
+        "estimated": {"type": "boolean"}
+      }
+    },
+    "RunStarted": {
+      "type": "object", "required": ["mode", "chat_id", "message_id"],
+      "properties": {"mode": {"$ref": "#/$defs/Mode"}, "chat_id": {"type": "string"}, "message_id": {"type": "string"}, "budget_usd": {"type": "number"}}
+    },
+    "RunTriage": {
+      "type": "object", "required": ["domain", "difficulty", "verifiability", "label"],
+      "properties": {
+        "domain": {"type": "string"},
+        "difficulty": {"type": "number", "minimum": 0, "maximum": 1},
+        "verifiability": {"enum": ["exec", "checkable", "judge_only"]},
+        "answer_type": {"type": "string"},
+        "label": {"type": "string", "maxLength": 120, "description": "One plain line for the UI, e.g. 'Math, hard, checkable by code'"}
+      }
+    },
+    "TierSelected": {
+      "type": "object", "required": ["tier", "reason"],
+      "properties": {
+        "tier": {"$ref": "#/$defs/Tier"},
+        "reason": {"type": "string", "maxLength": 200},
+        "estimate_usd_low": {"type": "number"},
+        "estimate_usd_high": {"type": "number"},
+        "team": {"type": "array", "items": {"type": "object", "properties": {"model": {"type": "string"}, "strategy": {"type": "string"}}}}
+      }
+    },
+    "StatusLine": {"type": "object", "required": ["text"], "properties": {"text": {"type": "string", "maxLength": 160}}},
+    "ClarifyRequest": {
+      "type": "object", "required": ["request_id", "question"],
+      "properties": {
+        "request_id": {"type": "string"},
+        "question": {"type": "string", "maxLength": 500},
+        "options": {"type": "array", "items": {"type": "string", "maxLength": 120}, "maxItems": 4}
+      }
+    },
+    "PermissionRequest": {
+      "type": "object", "required": ["request_id", "tool", "summary", "effect"],
+      "properties": {
+        "request_id": {"type": "string"},
+        "tool": {"type": "string"},
+        "summary": {"type": "string", "maxLength": 400, "description": "Plain words: what will happen"},
+        "target": {"type": "string", "maxLength": 200},
+        "effect": {"enum": ["external_read", "external_write", "dangerous"]}
+      }
+    },
+    "PlanTaskView": {
+      "type": "object", "required": ["id", "title", "status"],
+      "properties": {
+        "id": {"type": "string"},
+        "milestone": {"type": "string"},
+        "title": {"type": "string", "maxLength": 160},
+        "kind": {"type": "string"},
+        "status": {"enum": ["todo", "ready", "running", "done", "failed", "skipped"]},
+        "done_when": {"type": "string", "maxLength": 300},
+        "depends_on": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "PlanProposed": {
+      "type": "object", "required": ["version", "goal", "milestones", "tasks", "needs_approval"],
+      "properties": {
+        "version": {"type": "integer", "minimum": 1},
+        "goal": {"type": "string"},
+        "milestones": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "title": {"type": "string"}, "done_when": {"type": "string"}}}},
+        "tasks": {"type": "array", "items": {"$ref": "#/$defs/PlanTaskView"}},
+        "estimate_usd": {"type": "number"},
+        "needs_approval": {"type": "boolean"}
+      }
+    },
+    "PlanUpdated": {
+      "type": "object", "required": ["version", "change_note"],
+      "properties": {"version": {"type": "integer"}, "change_note": {"type": "string", "maxLength": 400}, "tasks": {"type": "array", "items": {"$ref": "#/$defs/PlanTaskView"}}, "needs_approval": {"type": "boolean"}}
+    },
+    "PlanApproved": {"type": "object", "required": ["version"], "properties": {"version": {"type": "integer"}}},
+    "TaskUpdated": {
+      "type": "object", "required": ["task_id", "status"],
+      "properties": {
+        "task_id": {"type": "string"},
+        "status": {"enum": ["todo", "ready", "running", "done", "failed", "skipped"]},
+        "summary": {"type": "string", "maxLength": 1200},
+        "agent_id": {"type": "string"},
+        "usd": {"type": "number"}
+      }
+    },
+    "AgentStarted": {
+      "type": "object", "required": ["agent_id", "role", "model"],
+      "properties": {
+        "agent_id": {"type": "string"},
+        "role": {"enum": ["proposer", "worker", "judge", "cross_examiner", "referee", "planner", "task_judge", "synthesizer", "summarizer", "triage"]},
+        "model": {"type": "string"},
+        "model_label": {"type": "string", "description": "Display name"},
+        "strategy": {"type": "string"},
+        "effort": {"type": "string"},
+        "task_id": {"type": "string"}
+      }
+    },
+    "AgentProgress": {
+      "type": "object", "required": ["agent_id", "text"],
+      "properties": {"agent_id": {"type": "string"}, "text": {"type": "string", "maxLength": 400}}
+    },
+    "ToolCall": {
+      "type": "object", "required": ["agent_id", "call_id", "tool"],
+      "properties": {"agent_id": {"type": "string"}, "call_id": {"type": "string"}, "tool": {"type": "string"}, "args_summary": {"type": "string", "maxLength": 300}}
+    },
+    "ToolResult": {
+      "type": "object", "required": ["agent_id", "call_id", "status"],
+      "properties": {
+        "agent_id": {"type": "string"},
+        "call_id": {"type": "string"},
+        "status": {"enum": ["ok", "error", "denied", "timeout", "cancelled"]},
+        "summary": {"type": "string", "maxLength": 400},
+        "artifact_ids": {"type": "array", "items": {"type": "string"}},
+        "citations": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "AgentCompleted": {
+      "type": "object", "required": ["agent_id", "status", "usage"],
+      "properties": {
+        "agent_id": {"type": "string"},
+        "status": {"enum": ["done", "failed", "cancelled", "stopped_verified"]},
+        "summary": {"type": "string", "maxLength": 600},
+        "usage": {"$ref": "#/$defs/Usage"},
+        "seconds": {"type": "number"}
+      }
+    },
+    "CandidateAdded": {
+      "type": "object", "required": ["candidate_id", "agent_id", "model"],
+      "properties": {
+        "candidate_id": {"type": "string"},
+        "agent_id": {"type": "string"},
+        "model": {"type": "string"},
+        "strategy": {"type": "string"},
+        "final_preview": {"type": "string", "maxLength": 200},
+        "cluster_key": {"type": "string"}
+      }
+    },
+    "VerifyResult": {
+      "type": "object", "required": ["candidate_id", "verifier", "verdict"],
+      "properties": {
+        "candidate_id": {"type": "string"},
+        "verifier": {"type": "string"},
+        "verdict": {"enum": ["pass", "fail", "abstain"]},
+        "notes": {"type": "string", "maxLength": 300}
+      }
+    },
+    "ReadoutUpdate": {
+      "type": "object", "required": ["clusters"],
+      "properties": {
+        "clusters": {"type": "array", "items": {"type": "object", "required": ["key", "p"], "properties": {"key": {"type": "string"}, "preview": {"type": "string", "maxLength": 120}, "p": {"type": "number"}, "members": {"type": "integer"}}}},
+        "stop_hint": {"type": "string"}
+      }
+    },
+    "ReadoutDecision": {
+      "type": "object", "required": ["p", "explanation"],
+      "properties": {
+        "chosen_key": {"type": "string"},
+        "p": {"type": "number", "minimum": 0, "maximum": 1},
+        "explanation": {"type": "string", "maxLength": 600},
+        "stop_reason": {"enum": ["confident", "budget", "time", "no_positive_value", "single_tier"]}
+      }
+    },
+    "BusInsight": {
+      "type": "object", "required": ["kind", "text"],
+      "properties": {
+        "kind": {"enum": ["fact", "evidence", "constraint", "subresult", "test", "deadend", "question", "candidate", "stop"]},
+        "text": {"type": "string", "maxLength": 280},
+        "agent_id": {"type": "string"},
+        "task_id": {"type": "string"},
+        "verified": {"type": "boolean"}
+      }
+    },
+    "TextDelta": {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}}},
+    "AnswerReset": {"type": "object", "required": ["reason"], "properties": {"reason": {"type": "string", "maxLength": 200}}},
+    "AnswerCompleted": {
+      "type": "object", "required": ["message_id"],
+      "properties": {
+        "message_id": {"type": "string"},
+        "citations": {"type": "array", "items": {"type": "object"}},
+        "artifact_ids": {"type": "array", "items": {"type": "string"}},
+        "confidence": {"type": "number"},
+        "low_confidence_note": {"type": "string"}
+      }
+    },
+    "ArtifactCreated": {
+      "type": "object", "required": ["artifact_id", "title", "type", "version"],
+      "properties": {"artifact_id": {"type": "string"}, "title": {"type": "string"}, "type": {"type": "string"}, "version": {"type": "integer"}, "open_panel": {"type": "boolean"}}
+    },
+    "ArtifactDelta": {
+      "type": "object", "required": ["artifact_id", "version", "text"],
+      "properties": {"artifact_id": {"type": "string"}, "version": {"type": "integer"}, "text": {"type": "string"}}
+    },
+    "ArtifactChecked": {
+      "type": "object", "required": ["artifact_id", "version", "ok"],
+      "properties": {
+        "artifact_id": {"type": "string"},
+        "version": {"type": "integer"},
+        "ok": {"type": "boolean"},
+        "errors": {"type": "array", "items": {"type": "string", "maxLength": 300}, "maxItems": 20},
+        "pages": {"type": "integer"},
+        "preview_url": {"type": "string"}
+      }
+    },
+    "ArtifactExported": {
+      "type": "object", "required": ["artifact_id", "format", "url"],
+      "properties": {"artifact_id": {"type": "string"}, "format": {"type": "string"}, "url": {"type": "string"}, "expires_at": {"type": "string", "format": "date-time"}}
+    },
+    "FileStatus": {
+      "type": "object", "required": ["file_id", "status"],
+      "properties": {
+        "file_id": {"type": "string"},
+        "status": {"enum": ["uploaded", "detected", "fast_text", "ocr", "ready_fast", "enriching", "ready", "failed"]},
+        "progress": {"type": "number", "minimum": 0, "maximum": 1},
+        "message": {"type": "string", "maxLength": 200}
+      }
+    },
+    "CostCall": {
+      "type": "object", "required": ["model", "role", "usage", "source"],
+      "properties": {
+        "model": {"type": "string"},
+        "role": {"type": "string"},
+        "agent_id": {"type": "string"},
+        "usage": {"$ref": "#/$defs/Usage"},
+        "source": {"enum": ["reported", "generation_api", "estimated"]}
+      }
+    },
+    "CostUpdate": {
+      "type": "object", "required": ["spent_usd", "budget_usd"],
+      "properties": {"spent_usd": {"type": "number"}, "reserved_usd": {"type": "number"}, "budget_usd": {"type": "number"}}
+    },
+    "BudgetWarning": {
+      "type": "object", "required": ["level", "spent_usd", "budget_usd"],
+      "properties": {"level": {"enum": [0.7, 0.9, 1.0]}, "spent_usd": {"type": "number"}, "budget_usd": {"type": "number"}, "scope": {"enum": ["run", "month"]}}
+    },
+    "RunCompleted": {
+      "type": "object", "required": ["cost_usd", "seconds"],
+      "properties": {
+        "cost_usd": {"type": "number"},
+        "cost_estimated": {"type": "boolean"},
+        "seconds": {"type": "number"},
+        "tier": {"$ref": "#/$defs/Tier"},
+        "calls": {"type": "integer"},
+        "cache_hit_share": {"type": "number"}
+      }
+    },
+    "RunFailed": {
+      "type": "object", "required": ["code", "message"],
+      "properties": {"code": {"type": "string"}, "message": {"type": "string", "maxLength": 500}, "partial_saved": {"type": "boolean"}}
+    },
+    "RunCancelled": {
+      "type": "object", "required": ["reason"],
+      "properties": {"reason": {"enum": ["user_stop", "budget", "timeout", "superseded"]}, "partial_saved": {"type": "boolean"}}
+    }
+  }
+}

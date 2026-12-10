@@ -1,0 +1,55 @@
+# Role -> model defaults (05 section 3). Slugs are a December 2026 snapshot: verify against /api/v1/models.
+# "families" lists are used to keep judges independent from authors.
+version: 1
+roles:
+  triage:
+    primary: qwen/qwen-4-35b-a3b          # verify slug at sync time
+    fallbacks: [anthropic/claude-haiku-5.5, deepseek/deepseek-v4.1-flash-1017]
+    reasoning: none
+    max_output_tokens: 120
+  proposer:
+    pool: [deepseek/deepseek-v4.1-flash-1017, z-ai/glm-5.3, xiaomi/mimo-v2.6-pro, moonshotai/kimi-k3.1-pro,
+           deepseek/deepseek-v4-pro-0813, moonshotai/kimi-k3, amazon/ergo]
+    strategies: [direct, plan_solve, pot, backward, skeptic, retrieve_first, analogy]
+  coder:
+    primary: deepseek/deepseek-v4.1-flash-1017
+    fallbacks: [z-ai/glm-5.3, moonshotai/kimi-k3.1-pro]
+  judge:
+    pool: [anthropic/claude-haiku-5.5, openai/gpt-6-luna, deepseek/deepseek-v4.1-flash-1017, z-ai/glm-5.3]
+    rule: different_family_than_author
+    reasoning: none
+    max_output_tokens: 150
+  synthesizer:
+    primary: xiaomi/mimo-v2.6-pro
+    fallbacks: [moonshotai/kimi-k3.1-pro]
+  planner:
+    primary: moonshotai/kimi-k3.1-pro
+    fallbacks: [deepseek/deepseek-v4-pro-0813, z-ai/glm-5.3]
+  worker:
+    by_task_kind:
+      research: amazon/ergo
+      code: deepseek/deepseek-v4.1-flash-1017
+      write: xiaomi/mimo-v2.6-pro
+      analyze: z-ai/glm-5.3
+      build: deepseek/deepseek-v4.1-flash-1017
+  task_judge:
+    primary: z-ai/glm-5.3
+    fallbacks: [deepseek/deepseek-v4-pro-0813]
+  summarizer:
+    primary: qwen/qwen-4-35b-a3b
+    fallbacks: [deepseek/deepseek-v4.1-flash-1017]
+  vision:
+    primary: moonshotai/kimi-k3.1-pro
+    fallbacks: [google/gemini-3.8-flash]
+  referee:
+    open: moonshotai/kimi-k3.1-pro
+    max: [anthropic/claude-opus-5.5, openai/gpt-6.1-sol]
+  embedder:
+    primary: openai/text-embedding-3-small
+    dimensions: 1536
+provider_defaults:
+  exclude_quantizations_for: [proposer, referee, judge, planner]
+  excluded_quantizations: [fp4, int4]
+  tool_roles_use_exacto: true
+  sort_utility_by: price
+  sort_interactive_t1_by: throughput

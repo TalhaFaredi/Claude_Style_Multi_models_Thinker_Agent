@@ -13,13 +13,13 @@ A local AI workspace with **Simple**, **Thinker**, **Planner** and **Auto** mode
 | Mode | Behavior | Example request |
 |---|---|---|
 | **Simple** | One model answers with your chosen thinking level, answer length and enabled tools. | ?Explain context windows with an example.? |
-| **Thinker** | Two to five agents answer independently or debate; a composer merges their answers. | ?Compare solar and wind power for a small business.? |
+| **Thinker (HIVE)** | Judges how hard the question is, then asks one or more open-weight models from different vendors to solve it independently with different strategies. Answers are checked (for example by an independent program for math), and models are added only while the next step is worth its price. The best-supported answer is chosen with a stated confidence. | ?Compare solar and wind power for a small business.? |
 | **Planner** | Produces a plan for approval, runs dependent steps, checks the results and builds the final output. | ?Make a two-page PDF report on solar power.? |
 | **Auto** | A small model chooses a mode for the task. Explicit mode selections are respected. | Send a question without choosing the workflow yourself. |
 
 Shared features include per-question budgets, usage logs, model capability filtering, permission prompts, document reading, checked outputs, searchable chat history, memory controls and ZIP export/import.
 
-The current design is [specification v3](Multi-Mode_AI_Assistant_Complete_Spec_v3.pdf), including the [model, prompt and cost addendum](spec-audit/SPEC-ADDENDUM.md) and the [v3 flow, safety, memory and file addendum](spec-audit/SPEC-ADDENDUM-v3.md). The original specification and the v2 PDF are also included.
+The design is the [HIVE specification](specs/) (`specs/00` to `specs/20`, with config, contracts and prompts). The Thinker button now runs the HIVE engine; what is built and what is still to come is listed in [specs/STATUS.md](specs/STATUS.md). The earlier [specification v3](Multi-Mode_AI_Assistant_Complete_Spec_v3.pdf) and its [v3 addendum](spec-audit/SPEC-ADDENDUM-v3.md) describe the Simple, Planner and memory features the app still uses.
 
 ## Repository branches
 

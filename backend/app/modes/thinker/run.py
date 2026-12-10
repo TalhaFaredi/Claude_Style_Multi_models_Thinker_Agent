@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Awaitable, Callable
 
 from app import memory, skills, tools
+from app.core import config
 from app.core.config import LIMITS, SKILLS_BUDGET
 from app.core.costmeter import BudgetExceeded
 from app.llm import registry
@@ -37,6 +38,9 @@ async def _gather_once(rc: RunContext, text: str) -> tuple[str, list[str]]:
 async def run_thinker(rc: RunContext, text: str, *, quiet: bool = False, on_note: Callable[[str], Awaitable[None]] | None = None,
                       reuse: list[Agent] | None = None, force_web: bool = False) -> Result:
     """quiet: a Planner team step. reuse: the agents of the previous try, for a composer-only retry (T10)."""
+    if config.THINKER_ENGINE == "hive" and not quiet and reuse is None:
+        from app.modes.hive import run_hive   # v4: HIVE replaces debate + composer (spec 01 D3-D5)
+        return await run_hive(rc, text)
     team = rc.req["team"]
     progress = Progress(rc, quiet, on_note)
     agents = reuse if reuse is not None else build_agents(team)

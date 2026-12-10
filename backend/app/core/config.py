@@ -103,6 +103,10 @@ MAX_IMPORT_BYTES = 200 * 1024 * 1024
 STREAM_BEFORE_CHECK = env("STREAM_BEFORE_CHECK", default="1") != "0"
 CHECK_ANSWERS = env("CHECK_ANSWERS", default="1") != "0"
 
+# The Thinker button runs the v4 HIVE engine (triage, coverage team, verified readout, value-of-computation stop).
+# THINKER_ENGINE=legacy restores the v3 debate + composer. Planner team steps still use the v3 team until P7.
+THINKER_ENGINE = env("THINKER_ENGINE", default="hive").lower()
+
 # Access token for every /api route. Empty = open, which is only safe on 127.0.0.1. Set it before the server is
 # reachable from another machine: anyone who can call the API spends the provider credit and reads the chats.
 APP_TOKEN = env("APP_TOKEN")

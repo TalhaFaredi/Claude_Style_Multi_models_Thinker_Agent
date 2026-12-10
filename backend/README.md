@@ -2,7 +2,7 @@
 
 FastAPI implements the PDF's five-stage pipeline: Input Gateway, Mode Router, Simple/Thinker/Planner, Checker and Output Builder. Shared services provide model metadata, tools, archive/memory, attachment readers, costs and usage logs.
 
-The current design update is the [v2 specification PDF](../Multi-Mode_AI_Assistant_Complete_Spec_v2.pdf) and its [addendum](../spec-audit/SPEC-ADDENDUM.md). The prior verification matrix is in [spec-audit/IMPLEMENTATION.md](../spec-audit/IMPLEMENTATION.md); its measurements predate the v2 model/cost display changes.
+The design is the [HIVE specification](../specs/); build status is in [specs/STATUS.md](../specs/STATUS.md). The Thinker mode runs the HIVE engine (`app/engine`, `app/router`, `app/context`, `app/bus`, `app/sandbox`); `THINKER_ENGINE=legacy` restores the v3 debate. Benchmarks: `scripts/run_eval.py` (see `app/evals`).
 
 ## Start
 

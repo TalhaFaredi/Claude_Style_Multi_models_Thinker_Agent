@@ -1,0 +1,99 @@
+{
+  "items": 30,
+  "systems": {
+    "single:anthropic/claude-sonnet-5.5": {
+      "accuracy": 0.9666666666666667,
+      "ci95": [
+        0.9,
+        1.0
+      ],
+      "correct": 29,
+      "usd_total": 0.629942,
+      "usd_per_item": 0.020998066666666666,
+      "usd_per_solved": 0.02172213793103448,
+      "tokens_out_per_item": 2048.0,
+      "seconds_p50": 11.4,
+      "estimated_costs": 0,
+      "errors": 0,
+      "vs_reference": {
+        "reference_only_right": 1,
+        "this_only_right": 3,
+        "mcnemar_chi2": 0.25,
+        "accuracy_diff_ref_minus_this": -0.06666666666666667,
+        "diff_ci95": [
+          -0.2,
+          0.06666666666666667
+        ]
+      }
+    },
+    "single:deepseek/deepseek-v4.1-flash-1017": {
+      "accuracy": 0.8,
+      "ci95": [
+        0.6333333333333333,
+        0.9333333333333333
+      ],
+      "correct": 24,
+      "usd_total": 0.067603,
+      "usd_per_item": 0.002253433333333333,
+      "usd_per_solved": 0.0028167916666666667,
+      "tokens_out_per_item": 4630.066666666667,
+      "seconds_p50": 20.2,
+      "estimated_costs": 0,
+      "errors": 0,
+      "vs_reference": {
+        "reference_only_right": 6,
+        "this_only_right": 3,
+        "mcnemar_chi2": 0.4444444444444444,
+        "accuracy_diff_ref_minus_this": 0.1,
+        "diff_ci95": [
+          -0.1,
+          0.3
+        ]
+      }
+    },
+    "single:openai/gpt-6.1-sol": {
+      "accuracy": 1.0,
+      "ci95": [
+        1.0,
+        1.0
+      ],
+      "correct": 30,
+      "usd_total": 0.380218,
+      "usd_per_item": 0.012673933333333333,
+      "usd_per_solved": 0.012673933333333333,
+      "tokens_out_per_item": 1232.2333333333333,
+      "seconds_p50": 23.2,
+      "estimated_costs": 0,
+      "errors": 0,
+      "vs_reference": {
+        "reference_only_right": 0,
+        "this_only_right": 3,
+        "mcnemar_chi2": 1.3333333333333333,
+        "accuracy_diff_ref_minus_this": -0.1,
+        "diff_ci95": [
+          -0.23333333333333334,
+          0.0
+        ]
+      }
+    },
+    "hive-open-v3": {
+      "accuracy": 0.9,
+      "ci95": [
+        0.7666666666666667,
+        1.0
+      ],
+      "correct": 27,
+      "usd_total": 0.586486,
+      "usd_per_item": 0.01954953333333333,
+      "usd_per_solved": 0.0217217037037037,
+      "tokens_out_per_item": 5442.2,
+      "seconds_p50": 31.7,
+      "estimated_costs": 1,
+      "errors": 0
+    }
+  },
+  "pareto_front": [
+    "single:deepseek/deepseek-v4.1-flash-1017",
+    "single:openai/gpt-6.1-sol"
+  ]
+}

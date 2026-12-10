@@ -1,0 +1,71 @@
+"""Per (arm, cluster) statistics (spec 05 sections 5 and 7, 04 M12).
+
+Labels are weighted by source: benchmark 1.0, exec verifier 0.8, user feedback 0.5, judge 0.3.
+Only ids, outcomes and costs are stored, never user text (17 section 11).
+"""
+from __future__ import annotations
+
+import json
+import random
+from dataclasses import dataclass, field
+
+from app.core import db
+
+LABEL_WEIGHT = {"benchmark": 1.0, "exec": 0.8, "feedback": 0.5, "judge": 0.3}
+
+
+@dataclass
+class ArmStats:
+    arm: str
+    cluster: str
+    n: float = 0.0
+    s: float = 0.0
+    cost_sum: float = 0.0
+    calls: int = 0
+    solved: set[str] = field(default_factory=set)
+
+    @property
+    def acc_mean(self) -> float:
+        """Beta posterior mean (s + 1) / (n + 2)."""
+        return (self.s + 1) / (self.n + 2)
+
+    @property
+    def cost_mean(self) -> float | None:
+        return self.cost_sum / self.calls if self.calls else None
+
+    def thompson(self, rng: random.Random | None = None) -> float:
+        """Draw theta ~ Beta(s + 1, n - s + 1)."""
+        return (rng or random).betavariate(self.s + 1, max(self.n - self.s, 0) + 1)
+
+
+def get(arm: str, cluster: str) -> ArmStats:
+    row = db.one("SELECT * FROM arm_stats WHERE arm=? AND cluster=?", (arm, cluster))
+    if not row:
+        return ArmStats(arm, cluster)
+    return ArmStats(arm, cluster, row["n"], row["s"], row["cost_sum"], row["calls"], set(json.loads(row["solved"] or "[]")))
+
+
+def record(arm: str, cluster: str, *, correct: bool | None, cost: float, source: str = "benchmark", item_id: str | None = None) -> None:
+    """Add one outcome. correct=None records cost only (no label)."""
+    st = get(arm, cluster)
+    w = LABEL_WEIGHT.get(source, 0.3)
+    if correct is not None:
+        st.n += w
+        st.s += w if correct else 0.0
+        if correct and item_id and source == "benchmark":
+            st.solved.add(item_id)
+    st.cost_sum += max(0.0, cost)
+    st.calls += 1
+    db.run("INSERT INTO arm_stats(arm,cluster,n,s,cost_sum,calls,solved,updated) VALUES(?,?,?,?,?,?,?,?) "
+           "ON CONFLICT(arm,cluster) DO UPDATE SET n=excluded.n,s=excluded.s,cost_sum=excluded.cost_sum,calls=excluded.calls,"
+           "solved=excluded.solved,updated=excluded.updated",
+           (arm, cluster, st.n, st.s, st.cost_sum, st.calls, json.dumps(sorted(st.solved)), db.now()))
+
+
+def known_items(cluster: str) -> int:
+    """How many distinct dev items were solved by any arm in this cluster (coverage denominator proxy)."""
+    rows = db.q("SELECT solved FROM arm_stats WHERE cluster=?", (cluster,))
+    items: set[str] = set()
+    for r in rows:
+        items |= set(json.loads(r["solved"] or "[]"))
+    return len(items)

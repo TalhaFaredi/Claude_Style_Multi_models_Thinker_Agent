@@ -1,0 +1,934 @@
+openapi: 3.1.0
+info:
+  title: Thinker v4 (HIVE) API
+  version: 4.0.0
+  description: |
+    REST + Server-Sent Events API for the Thinker assistant.
+    Auth: Supabase JWT in `Authorization: Bearer <token>`.
+    All write endpoints accept `Idempotency-Key` (UUID); the server stores the response for 24 h.
+    Errors use the `Error` schema. Rate limit headers: `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`.
+    Events for runs are defined in `15-events.schema.json`.
+servers:
+  - url: https://api.example.com
+security:
+  - bearerAuth: []
+tags:
+  - {name: me}
+  - {name: projects}
+  - {name: chats}
+  - {name: runs}
+  - {name: files}
+  - {name: artifacts}
+  - {name: models}
+  - {name: skills}
+  - {name: mcp}
+  - {name: memory}
+  - {name: usage}
+  - {name: admin}
+  - {name: evals}
+paths:
+  /healthz:
+    get:
+      security: []
+      summary: Liveness
+      responses: {'200': {description: OK}}
+  /readyz:
+    get:
+      security: []
+      summary: Readiness (database, Redis, queue reachable)
+      responses: {'200': {description: Ready}, '503': {description: Not ready}}
+
+  /v1/me:
+    get:
+      tags: [me]
+      summary: Current user profile, plan, budgets and settings
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Me'}}}}
+  /v1/me/settings:
+    patch:
+      tags: [me]
+      summary: Update settings (partial)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Settings'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Settings'}}}}
+        '422': {$ref: '#/components/responses/ValidationError'}
+
+  /v1/projects:
+    get:
+      tags: [projects]
+      summary: List projects
+      parameters: [{$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProjectPage'}}}}
+    post:
+      tags: [projects]
+      summary: Create project
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProjectCreate'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Project'}}}}
+  /v1/projects/{project_id}:
+    parameters: [{name: project_id, in: path, required: true, schema: {type: string}}]
+    get:
+      tags: [projects]
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Project'}}}}, '404': {$ref: '#/components/responses/NotFound'}}
+    patch:
+      tags: [projects]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProjectCreate'}}}}
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Project'}}}}}
+    delete:
+      tags: [projects]
+      responses: {'204': {description: Deleted}}
+
+  /v1/chats:
+    get:
+      tags: [chats]
+      summary: List chats (newest first)
+      parameters:
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/Limit'}
+        - {name: project_id, in: query, schema: {type: string}}
+        - {name: q, in: query, description: Full-text search over titles and messages, schema: {type: string, maxLength: 200}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ChatPage'}}}}
+    post:
+      tags: [chats]
+      summary: Create an empty chat
+      requestBody: {required: false, content: {application/json: {schema: {$ref: '#/components/schemas/ChatCreate'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Chat'}}}}
+  /v1/chats/{chat_id}:
+    parameters: [{$ref: '#/components/parameters/ChatId'}]
+    get:
+      tags: [chats]
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Chat'}}}}, '404': {$ref: '#/components/responses/NotFound'}}
+    patch:
+      tags: [chats]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ChatUpdate'}}}}
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Chat'}}}}}
+    delete:
+      tags: [chats]
+      summary: Delete chat with its messages, runs, files and artifacts
+      responses: {'204': {description: Deleted}}
+  /v1/chats/{chat_id}/messages:
+    parameters: [{$ref: '#/components/parameters/ChatId'}]
+    get:
+      tags: [chats]
+      summary: List messages (oldest first, paged by seq)
+      parameters:
+        - {name: after_seq, in: query, schema: {type: integer, minimum: 0}}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MessagePage'}}}}
+    post:
+      tags: [runs]
+      summary: Send a user message and start a run
+      description: Returns immediately. Subscribe to `events_url` for progress (SSE).
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SendMessageRequest'}}}}
+      responses:
+        '202': {description: Accepted, content: {application/json: {schema: {$ref: '#/components/schemas/SendMessageResponse'}}}}
+        '402': {description: Budget exhausted, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '409': {description: Another run is active in this chat, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /v1/chats/{chat_id}/messages/{message_id}/regenerate:
+    parameters: [{$ref: '#/components/parameters/ChatId'}, {name: message_id, in: path, required: true, schema: {type: string}}]
+    post:
+      tags: [runs]
+      summary: Re-run the answer to a user message (optionally with another mode)
+      requestBody: {required: false, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {mode: {$ref: '#/components/schemas/Mode'}}}}}}
+      responses:
+        '202': {description: Accepted, content: {application/json: {schema: {$ref: '#/components/schemas/SendMessageResponse'}}}}
+
+  /v1/estimate:
+    post:
+      tags: [runs]
+      summary: Estimate tier and cost range for a message before sending
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SendMessageRequest'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+
+  /v1/runs/{run_id}:
+    parameters: [{$ref: '#/components/parameters/RunId'}]
+    get:
+      tags: [runs]
+      summary: Run status and totals
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Run'}}}}}
+  /v1/runs/{run_id}/events:
+    parameters:
+      - {$ref: '#/components/parameters/RunId'}
+      - {name: Last-Event-ID, in: header, required: false, schema: {type: string}, description: Resume after this event id}
+    get:
+      tags: [runs]
+      summary: Server-Sent Events stream of run events
+      description: |
+        Content-Type text/event-stream. Each message: `id: <redis-stream-id>`, `event: <type>`, `data: <json>`.
+        A `heartbeat` event is sent every 15 s. The stream ends after `run.completed`, `run.failed` or `run.cancelled`.
+      responses:
+        '200':
+          description: Event stream
+          content:
+            text/event-stream:
+              schema: {type: string}
+  /v1/runs/{run_id}/control:
+    parameters: [{$ref: '#/components/parameters/RunId'}]
+    post:
+      tags: [runs]
+      summary: Stop, approve or edit a plan, answer a permission request, or answer a clarification
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RunControl'}}}}
+      responses:
+        '200': {description: Accepted, content: {application/json: {schema: {type: object, properties: {ok: {type: boolean}, state: {type: string}}}}}}
+        '409': {description: Control not valid in the current state (for example a stale plan version), content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /v1/runs/{run_id}/trace:
+    parameters: [{$ref: '#/components/parameters/RunId'}]
+    get:
+      tags: [runs]
+      summary: Full trace for the Thinking panel and debugging (calls, candidates, verifications, decisions)
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/RunTrace'}}}}}
+
+  /v1/files:
+    post:
+      tags: [files]
+      summary: Create a file record and get a signed upload URL
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/FileCreate'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/FileUpload'}}}}
+        '413': {description: File too large, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /v1/files/{file_id}:
+    parameters: [{$ref: '#/components/parameters/FileId'}]
+    get:
+      tags: [files]
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/FileInfo'}}}}}
+    delete:
+      tags: [files]
+      summary: Delete the file, its chunks and embeddings
+      responses: {'204': {description: Deleted}}
+  /v1/files/{file_id}/ingest:
+    parameters: [{$ref: '#/components/parameters/FileId'}]
+    post:
+      tags: [files]
+      summary: Start ingestion after the upload finished
+      responses: {'202': {description: Accepted, content: {application/json: {schema: {$ref: '#/components/schemas/FileInfo'}}}}}
+  /v1/files/{file_id}/pages/{page_no}:
+    parameters: [{$ref: '#/components/parameters/FileId'}, {name: page_no, in: path, required: true, schema: {type: integer, minimum: 1}}]
+    get:
+      tags: [files]
+      summary: Page text, tables and character offsets (for citation highlights)
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/FilePage'}}}}}
+  /v1/files/{file_id}/paid-read:
+    parameters: [{$ref: '#/components/parameters/FileId'}]
+    post:
+      tags: [files]
+      summary: Approve a paid OCR or vision reading with a maximum price
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reader, max_usd]
+              properties:
+                reader: {type: string, enum: [vision, ocr_api]}
+                pages: {type: array, items: {type: integer, minimum: 1}, maxItems: 2000}
+                max_usd: {type: number, minimum: 0, maximum: 50}
+      responses: {'202': {description: Accepted}}
+
+  /v1/chats/{chat_id}/artifacts:
+    parameters: [{$ref: '#/components/parameters/ChatId'}]
+    get:
+      tags: [artifacts]
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Artifact'}}}}}}
+  /v1/artifacts/{artifact_id}:
+    parameters: [{$ref: '#/components/parameters/ArtifactId'}]
+    get:
+      tags: [artifacts]
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Artifact'}}}}}
+    patch:
+      tags: [artifacts]
+      summary: Rename
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [title], properties: {title: {type: string, minLength: 1, maxLength: 200}}}}}}
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Artifact'}}}}}
+    delete:
+      tags: [artifacts]
+      responses: {'204': {description: Deleted}}
+  /v1/artifacts/{artifact_id}/versions:
+    parameters: [{$ref: '#/components/parameters/ArtifactId'}]
+    get:
+      tags: [artifacts]
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ArtifactVersion'}}}}}}
+    post:
+      tags: [artifacts]
+      summary: Save a user edit as a new version
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ArtifactEdit'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ArtifactVersion'}}}}
+        '409': {description: Base version is not the current version, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /v1/artifacts/{artifact_id}/versions/{version}/content:
+    parameters: [{$ref: '#/components/parameters/ArtifactId'}, {name: version, in: path, required: true, schema: {type: integer, minimum: 1}}]
+    get:
+      tags: [artifacts]
+      summary: Redirect to a short-lived signed URL on the usercontent origin
+      responses: {'302': {description: Redirect}}
+  /v1/artifacts/{artifact_id}/export:
+    parameters: [{$ref: '#/components/parameters/ArtifactId'}]
+    post:
+      tags: [artifacts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [format]
+              properties:
+                format: {type: string, enum: [pdf, docx, pptx, xlsx, md, html, png, svg, csv, zip]}
+                version: {type: integer, minimum: 1}
+      responses: {'202': {description: Export started; result arrives as event artifact.exported or poll the version list}}
+  /v1/artifacts/{artifact_id}/share:
+    parameters: [{$ref: '#/components/parameters/ArtifactId'}]
+    post:
+      tags: [artifacts]
+      requestBody: {required: false, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {expires_in_days: {type: integer, minimum: 1, maximum: 365}}}}}}
+      responses: {'201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Share'}}}}}
+  /v1/shares/{token}:
+    parameters: [{name: token, in: path, required: true, schema: {type: string}}]
+    delete:
+      tags: [artifacts]
+      summary: Revoke a share link
+      responses: {'204': {description: Revoked}}
+
+  /v1/models:
+    get:
+      tags: [models]
+      summary: Model catalog with prices, capabilities, availability and quality tier
+      parameters:
+        - {name: q, in: query, schema: {type: string}}
+        - {name: open_weights, in: query, schema: {type: boolean}}
+        - {name: capability, in: query, schema: {type: string, enum: [tools, vision, reasoning, structured_outputs, logprobs]}}
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Model'}}}}}}
+
+  /v1/skills:
+    get:
+      tags: [skills]
+      parameters:
+        - {name: q, in: query, schema: {type: string}}
+        - {name: category, in: query, schema: {type: string}}
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SkillCard'}}}}}}
+    post:
+      tags: [skills]
+      summary: Upload a user or project skill (zip with SKILL.md at the root or inside one folder)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+                scope: {type: string, enum: [user, project]}
+                project_id: {type: string}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/SkillCard'}}}}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /v1/skills/{skill_id}:
+    parameters: [{name: skill_id, in: path, required: true, schema: {type: string}}]
+    get:
+      tags: [skills]
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Skill'}}}}}
+    delete:
+      tags: [skills]
+      summary: Delete a user or project skill (system skills cannot be deleted)
+      responses: {'204': {description: Deleted}, '403': {$ref: '#/components/responses/Forbidden'}}
+
+  /v1/mcp/catalog:
+    get:
+      tags: [mcp]
+      summary: Known connectors that can be connected
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/McpCatalogEntry'}}}}}}
+  /v1/mcp/servers:
+    get:
+      tags: [mcp]
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/McpServer'}}}}}}
+    post:
+      tags: [mcp]
+      summary: Connect a server (returns an OAuth URL when needed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [url]
+              properties:
+                url: {type: string, format: uri, pattern: '^https://'}
+                name: {type: string, maxLength: 64}
+                catalog_id: {type: string}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/McpConnectResult'}}}}
+  /v1/mcp/oauth/callback:
+    get:
+      tags: [mcp]
+      security: []
+      summary: OAuth redirect target; validates state, PKCE and iss, then stores tokens
+      parameters:
+        - {name: code, in: query, required: true, schema: {type: string}}
+        - {name: state, in: query, required: true, schema: {type: string}}
+        - {name: iss, in: query, required: false, schema: {type: string}}
+      responses: {'302': {description: Redirect back to the app}}
+  /v1/mcp/servers/{server_id}:
+    parameters: [{name: server_id, in: path, required: true, schema: {type: string}}]
+    delete:
+      tags: [mcp]
+      responses: {'204': {description: Disconnected}}
+  /v1/mcp/servers/{server_id}/tools:
+    parameters: [{name: server_id, in: path, required: true, schema: {type: string}}]
+    get:
+      tags: [mcp]
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/McpTool'}}}}}}
+  /v1/mcp/servers/{server_id}/tools/{tool_name}/approve:
+    parameters:
+      - {name: server_id, in: path, required: true, schema: {type: string}}
+      - {name: tool_name, in: path, required: true, schema: {type: string}}
+    post:
+      tags: [mcp]
+      summary: Approve a new or changed tool description (pins its hash)
+      responses: {'200': {description: OK}}
+
+  /v1/memory/facts:
+    get:
+      tags: [memory]
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MemoryFact'}}}}}}
+  /v1/memory/facts/{fact_id}:
+    parameters: [{name: fact_id, in: path, required: true, schema: {type: string}}]
+    patch:
+      tags: [memory]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [text], properties: {text: {type: string, maxLength: 1000}}}}}}
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MemoryFact'}}}}}
+    delete:
+      tags: [memory]
+      responses: {'204': {description: Deleted}}
+  /v1/memory/export:
+    post:
+      tags: [memory]
+      summary: Export chats, facts and cached readings as an optionally password-protected ZIP
+      requestBody: {required: false, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {password: {type: string, minLength: 8, maxLength: 128}}}}}}
+      responses: {'202': {description: Export started; a download link arrives by event or email}}
+  /v1/memory/import:
+    post:
+      tags: [memory]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {type: object, required: [file], properties: {file: {type: string, format: binary}, password: {type: string}}}
+      responses: {'202': {description: Import started}}
+
+  /v1/usage:
+    get:
+      tags: [usage]
+      parameters: [{name: period, in: query, schema: {type: string, pattern: '^[0-9]{6}$'}}]
+      responses: {'200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/UsageSummary'}}}}}
+  /v1/feedback:
+    post:
+      tags: [usage]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Feedback'}}}}
+      responses: {'201': {description: Created}}
+
+  /v1/admin/catalog/sync:
+    post:
+      tags: [admin]
+      summary: Force a model catalog sync (admin only)
+      responses: {'202': {description: Started}, '403': {$ref: '#/components/responses/Forbidden'}}
+  /v1/admin/stats:
+    get:
+      tags: [admin]
+      summary: System metrics (runs by tier, cost by role, cache hit rates, error rates)
+      responses: {'200': {description: OK}, '403': {$ref: '#/components/responses/Forbidden'}}
+
+  /v1/evals/runs:
+    post:
+      tags: [evals]
+      summary: Start an evaluation run (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [suite_id, system]
+              properties:
+                suite_id: {type: string}
+                system: {type: string, description: "e.g. hive-open, hive-max, single:<model>, sc:<model>@k, moa, debate, router:<name>"}
+                config: {type: object}
+                seeds: {type: array, items: {type: integer}, minItems: 1, maxItems: 5}
+                max_usd: {type: number, minimum: 0}
+      responses: {'202': {description: Started}}
+  /v1/evals/runs/{eval_run_id}:
+    parameters: [{name: eval_run_id, in: path, required: true, schema: {type: string}}]
+    get:
+      tags: [evals]
+      responses: {'200': {description: OK}}
+
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    Cursor: {name: cursor, in: query, schema: {type: string}, description: Opaque cursor from the previous page}
+    Limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 30}}
+    ChatId: {name: chat_id, in: path, required: true, schema: {type: string, pattern: '^chat_[0-9A-HJKMNP-TV-Z]{26}$'}}
+    RunId: {name: run_id, in: path, required: true, schema: {type: string, pattern: '^run_[0-9A-HJKMNP-TV-Z]{26}$'}}
+    FileId: {name: file_id, in: path, required: true, schema: {type: string, pattern: '^file_[0-9A-HJKMNP-TV-Z]{26}$'}}
+    ArtifactId: {name: artifact_id, in: path, required: true, schema: {type: string, pattern: '^art_[0-9A-HJKMNP-TV-Z]{26}$'}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: false, schema: {type: string, format: uuid}}
+  responses:
+    NotFound: {description: Not found, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Forbidden: {description: Forbidden, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    ValidationError: {description: Invalid input, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    RateLimited: {description: Too many requests, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string, examples: [budget_exhausted, rate_limited, not_found, invalid_input, run_active, stale_plan_version, provider_unavailable]}
+        message: {type: string, description: Plain-language message safe to show to the user}
+        details: {type: object}
+        request_id: {type: string}
+    Mode: {type: string, enum: [auto, fast, think, deep, agent]}
+    Tier: {type: string, enum: [T0, T1, T2, T3, T4, T5]}
+    Settings:
+      type: object
+      additionalProperties: false
+      properties:
+        theme: {type: string, enum: [system, light, dark]}
+        language: {type: string, maxLength: 16}
+        default_mode: {$ref: '#/components/schemas/Mode'}
+        auto_approve_usd: {type: number, minimum: 0, maximum: 20, description: Plans and runs below this estimate start without asking}
+        private_mode: {type: boolean, description: Zero-data-retention providers only; no caching of answers}
+        memory_enabled: {type: boolean}
+        show_costs: {type: boolean}
+        show_thinking: {type: string, enum: [collapsed, expanded, hidden]}
+        allow_frontier_referee: {type: boolean, description: Enables HIVE-Max escalation}
+    Me:
+      type: object
+      required: [id, plan, settings, budget]
+      properties:
+        id: {type: string, format: uuid}
+        display_name: {type: string}
+        email: {type: string, format: email}
+        plan: {type: string}
+        settings: {$ref: '#/components/schemas/Settings'}
+        budget:
+          type: object
+          properties:
+            period: {type: string}
+            cap_usd: {type: number}
+            spent_usd: {type: number}
+    ProjectCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        instructions: {type: string, maxLength: 20000}
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectCreate'
+        - type: object
+          required: [id, created_at]
+          properties:
+            id: {type: string}
+            created_at: {type: string, format: date-time}
+            updated_at: {type: string, format: date-time}
+    ProjectPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Project'}}
+        next_cursor: {type: [string, 'null']}
+    ChatCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        project_id: {type: string}
+        temporary: {type: boolean, default: false}
+        mode_default: {$ref: '#/components/schemas/Mode'}
+    ChatUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        title: {type: string, minLength: 1, maxLength: 200}
+        project_id: {type: [string, 'null']}
+        archived: {type: boolean}
+        memory_enabled: {type: boolean}
+        pinned_model: {type: [string, 'null']}
+    Chat:
+      type: object
+      required: [id, title, created_at, updated_at]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        project_id: {type: [string, 'null']}
+        temporary: {type: boolean}
+        memory_enabled: {type: boolean}
+        mode_default: {$ref: '#/components/schemas/Mode'}
+        pinned_model: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        active_run_id: {type: [string, 'null']}
+    ChatPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Chat'}}
+        next_cursor: {type: [string, 'null']}
+    ContentBlock:
+      oneOf:
+        - type: object
+          required: [type, text]
+          properties: {type: {const: text}, text: {type: string}}
+        - type: object
+          required: [type, file_id]
+          properties: {type: {const: file_ref}, file_id: {type: string}, name: {type: string}}
+        - type: object
+          required: [type, artifact_id]
+          properties: {type: {const: artifact_ref}, artifact_id: {type: string}, version: {type: integer}, title: {type: string}}
+        - type: object
+          required: [type, citations]
+          properties: {type: {const: citations}, citations: {type: array, items: {$ref: '#/components/schemas/Citation'}}}
+        - type: object
+          required: [type, summary]
+          properties: {type: {const: run_summary}, summary: {$ref: '#/components/schemas/RunSummary'}}
+    Citation:
+      type: object
+      required: [id, kind]
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [file, web]}
+        file_id: {type: string}
+        page: {type: integer}
+        url: {type: string, format: uri}
+        title: {type: string}
+        quote: {type: string, maxLength: 500}
+    Message:
+      type: object
+      required: [id, chat_id, seq, role, content, created_at]
+      properties:
+        id: {type: string}
+        chat_id: {type: string}
+        seq: {type: integer}
+        role: {type: string, enum: [user, assistant]}
+        content: {type: array, items: {$ref: '#/components/schemas/ContentBlock'}}
+        run_id: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+    MessagePage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Message'}}
+        has_more: {type: boolean}
+    SendMessageRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: {type: string, minLength: 1, maxLength: 200000}
+        mode: {$ref: '#/components/schemas/Mode'}
+        file_ids: {type: array, items: {type: string}, maxItems: 20}
+        budget_usd: {type: number, minimum: 0, maximum: 50, description: Hard cap for this run; default from settings and mode}
+        pinned_model: {type: string, description: Use this model for the main answer}
+        tools:
+          type: object
+          additionalProperties: false
+          properties:
+            web: {type: boolean}
+            code: {type: boolean}
+            mcp_servers: {type: array, items: {type: string}}
+        output_hint: {type: string, enum: [chat, pdf, docx, pptx, xlsx, html, react, chart, code]}
+    SendMessageResponse:
+      type: object
+      required: [message_id, run_id, events_url]
+      properties:
+        message_id: {type: string}
+        run_id: {type: string}
+        events_url: {type: string}
+        estimate: {$ref: '#/components/schemas/Estimate'}
+    Estimate:
+      type: object
+      required: [tier, usd_low, usd_high]
+      properties:
+        tier: {$ref: '#/components/schemas/Tier'}
+        usd_low: {type: number}
+        usd_high: {type: number}
+        seconds_low: {type: number}
+        seconds_high: {type: number}
+        needs_approval: {type: boolean}
+        notes: {type: array, items: {type: string}}
+    Run:
+      type: object
+      required: [id, chat_id, status, mode]
+      properties:
+        id: {type: string}
+        chat_id: {type: string}
+        mode: {$ref: '#/components/schemas/Mode'}
+        tier: {$ref: '#/components/schemas/Tier'}
+        status: {type: string, enum: [queued, running, waiting_approval, waiting_user, completed, failed, cancelled]}
+        cost_usd: {type: number}
+        cost_estimated: {type: boolean}
+        budget_usd: {type: number}
+        stop_reason: {type: [string, 'null']}
+        started_at: {type: [string, 'null'], format: date-time}
+        finished_at: {type: [string, 'null'], format: date-time}
+    RunSummary:
+      type: object
+      properties:
+        tier: {$ref: '#/components/schemas/Tier'}
+        models: {type: array, items: {type: string}}
+        calls: {type: integer}
+        cost_usd: {type: number}
+        seconds: {type: number}
+        confidence: {type: number}
+        readout_note: {type: string}
+    RunControl:
+      oneOf:
+        - type: object
+          required: [action]
+          additionalProperties: false
+          properties: {action: {const: stop}}
+        - type: object
+          required: [action, plan_version]
+          additionalProperties: false
+          properties: {action: {const: approve_plan}, plan_version: {type: integer, minimum: 1}}
+        - type: object
+          required: [action, plan_version, instruction]
+          additionalProperties: false
+          properties: {action: {const: edit_plan}, plan_version: {type: integer, minimum: 1}, instruction: {type: string, maxLength: 4000}}
+        - type: object
+          required: [action, request_id, decision]
+          additionalProperties: false
+          properties:
+            action: {const: permission}
+            request_id: {type: string}
+            decision: {type: string, enum: [allow_once, allow_always_chat, deny]}
+        - type: object
+          required: [action, request_id, answer]
+          additionalProperties: false
+          properties: {action: {const: clarify}, request_id: {type: string}, answer: {type: string, maxLength: 4000}}
+    RunTrace:
+      type: object
+      properties:
+        triage: {type: object}
+        tier_decision: {type: object}
+        plan_versions: {type: array, items: {type: object}}
+        calls: {type: array, items: {$ref: '#/components/schemas/CallUsage'}}
+        candidates: {type: array, items: {type: object}}
+        verifications: {type: array, items: {type: object}}
+        decisions: {type: array, items: {type: object}}
+        bus: {type: array, items: {type: object}}
+    CallUsage:
+      type: object
+      properties:
+        model: {type: string}
+        role: {type: string}
+        input_tokens: {type: integer}
+        cached_tokens: {type: integer}
+        output_tokens: {type: integer}
+        reasoning_tokens: {type: integer}
+        cost_usd: {type: number}
+        cost_source: {type: string, enum: [reported, generation_api, estimated]}
+        latency_ms: {type: integer}
+    FileCreate:
+      type: object
+      additionalProperties: false
+      required: [name, size_bytes, mime]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 255}
+        size_bytes: {type: integer, minimum: 1, maximum: 104857600}
+        mime: {type: string, maxLength: 128}
+        sha256: {type: string, pattern: '^[a-f0-9]{64}$', description: Optional; lets the server skip upload when the content already exists for this user}
+        chat_id: {type: string}
+        project_id: {type: string}
+    FileUpload:
+      type: object
+      required: [file_id]
+      properties:
+        file_id: {type: string}
+        upload_url: {type: [string, 'null'], description: Null when deduplicated}
+        upload_headers: {type: object, additionalProperties: {type: string}}
+        expires_at: {type: string, format: date-time}
+        deduplicated: {type: boolean}
+    FileInfo:
+      type: object
+      required: [id, name, status]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        mime: {type: string}
+        size_bytes: {type: integer}
+        status: {type: string, enum: [uploaded, detected, fast_text, ocr, ready_fast, enriching, ready, failed]}
+        pages: {type: [integer, 'null']}
+        tokens: {type: [integer, 'null']}
+        weak_pages: {type: array, items: {type: integer}}
+        card: {type: [object, 'null']}
+        paid_read_offer:
+          type: [object, 'null']
+          properties:
+            reader: {type: string}
+            pages: {type: array, items: {type: integer}}
+            usd: {type: number}
+        error: {type: [string, 'null']}
+    FilePage:
+      type: object
+      properties:
+        page_no: {type: integer}
+        text: {type: string}
+        tables: {type: array, items: {type: object}}
+        ocr_confidence: {type: [number, 'null']}
+        char_offsets: {type: [object, 'null']}
+    ArtifactType: {type: string, enum: [markdown, code, html, react, svg, mermaid, chart, pdf, docx, pptx, xlsx, image, mcp_app]}
+    Artifact:
+      type: object
+      required: [id, chat_id, title, type, current_version]
+      properties:
+        id: {type: string}
+        chat_id: {type: string}
+        run_id: {type: [string, 'null']}
+        title: {type: string}
+        type: {$ref: '#/components/schemas/ArtifactType'}
+        current_version: {type: integer}
+        visibility: {type: string, enum: [private, link]}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    ArtifactVersion:
+      type: object
+      required: [version, source, created_at]
+      properties:
+        version: {type: integer}
+        source: {type: string, enum: [create, patch, user_edit, regenerate, builder]}
+        size_bytes: {type: integer}
+        preview_url: {type: [string, 'null']}
+        checks:
+          type: [object, 'null']
+          properties:
+            ok: {type: boolean}
+            errors: {type: array, items: {type: string}}
+            pages: {type: integer}
+        created_at: {type: string, format: date-time}
+    ArtifactEdit:
+      type: object
+      additionalProperties: false
+      required: [base_version]
+      properties:
+        base_version: {type: integer, minimum: 1}
+        content: {type: string, description: Full replacement for text types}
+        edits:
+          type: array
+          items:
+            type: object
+            required: [old, new]
+            properties: {old: {type: string, minLength: 1}, new: {type: string}}
+    Share:
+      type: object
+      properties:
+        token: {type: string}
+        url: {type: string, format: uri}
+        expires_at: {type: [string, 'null'], format: date-time}
+    Model:
+      type: object
+      required: [id, name, vendor, context_length]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        vendor: {type: string}
+        family: {type: string}
+        open_weights: {type: boolean}
+        context_length: {type: integer}
+        price_in: {type: [number, 'null']}
+        price_out: {type: [number, 'null']}
+        price_cache_read: {type: [number, 'null']}
+        capabilities:
+          type: object
+          properties:
+            tools: {type: boolean}
+            vision: {type: boolean}
+            reasoning: {type: boolean}
+            structured_outputs: {type: boolean}
+            logprobs: {type: boolean}
+        tier_quality: {type: [integer, 'null']}
+        status: {type: string, enum: [active, deprecated, unavailable]}
+        why_unavailable: {type: [string, 'null']}
+    SkillCard:
+      type: object
+      required: [id, name, description, category]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        category: {type: string}
+        scope: {type: string, enum: [system, org, user, project]}
+        version: {type: string}
+    Skill:
+      allOf:
+        - $ref: '#/components/schemas/SkillCard'
+        - type: object
+          properties:
+            body: {type: string}
+            metadata: {type: object, additionalProperties: {type: string}}
+            files: {type: array, items: {type: string}}
+    McpCatalogEntry:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+        url: {type: string, format: uri}
+        auth: {type: string, enum: [none, oauth, api_key]}
+        description: {type: string}
+    McpServer:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+        url: {type: string}
+        status: {type: string, enum: [connected, needs_auth, error, disabled]}
+        tools_count: {type: integer}
+    McpConnectResult:
+      type: object
+      properties:
+        server: {$ref: '#/components/schemas/McpServer'}
+        auth_url: {type: [string, 'null'], format: uri}
+    McpTool:
+      type: object
+      properties:
+        name: {type: string}
+        description: {type: string}
+        effect: {type: string, enum: [read, write, unknown]}
+        permission: {type: string, enum: [auto, ask, deny]}
+        pin_status: {type: string, enum: [approved, changed, blocked, new]}
+    MemoryFact:
+      type: object
+      properties:
+        id: {type: string}
+        text: {type: string}
+        project_id: {type: [string, 'null']}
+        valid_from: {type: string, format: date-time}
+        history: {type: array, items: {type: object, properties: {text: {type: string}, valid_from: {type: string, format: date-time}}}}
+    UsageSummary:
+      type: object
+      properties:
+        period: {type: string}
+        cap_usd: {type: number}
+        spent_usd: {type: number}
+        estimated_usd: {type: number}
+        by_kind: {type: object, additionalProperties: {type: number}}
+        by_day: {type: array, items: {type: object, properties: {date: {type: string, format: date}, usd: {type: number}}}}
+    Feedback:
+      type: object
+      additionalProperties: false
+      required: [message_id, rating]
+      properties:
+        message_id: {type: string}
+        rating: {type: integer, enum: [-1, 1]}
+        reason: {type: string, enum: [wrong, incomplete, unsafe, style, slow, expensive, other]}
+        text: {type: string, maxLength: 2000}
